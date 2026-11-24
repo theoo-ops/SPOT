@@ -54,8 +54,8 @@ class SearchViewModel(
     private val categoryFlow = savedState.getStateFlow<String?>(KeyCategory, null)
 
     @OptIn(ExperimentalCoroutinesApi::class)
-    val uiState: StateFlow<SearchUiState> = combine(snapshotFlow { query }, categoryFlow) { q, c -> q to c }
-        .mapLatest { (q, c) -> Triple(q, c, repository.search(q, c)) } // newest keystroke wins
+    val uiState: StateFlow<SearchUiState> = combine(snapshotFlow { query }, categoryFlow, repository.observeSpots()) { q, c, _ -> q to c }
+        .mapLatest { (q, c) -> Triple(q, c, repository.search(q, c)) } // newest keystroke wins; reruns when the data changes
         .combine(locationProvider.state) { (q, c, spots), location ->
             val origin = location.distanceOrigin
             val results = if (origin != null) {

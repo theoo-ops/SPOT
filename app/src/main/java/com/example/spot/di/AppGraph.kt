@@ -13,8 +13,12 @@ import com.example.spot.data.saved.DataStoreSavedSpotsRepository
 import com.example.spot.data.saved.InMemorySavedSpotsRepository
 import com.example.spot.data.saved.SavedSpotsRepository
 import com.example.spot.data.saved.savedSpotsDataStore
+import com.example.spot.data.remote.FirestoreFoodSpotRepository
+import com.example.spot.data.remote.createFirestore
 import com.example.spot.location.FusedUserLocationProvider
 import com.example.spot.location.UserLocationProvider
+import com.example.spot.network.ConnectivityNetworkMonitor
+import com.example.spot.network.NetworkMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -30,9 +34,12 @@ object AppGraph {
         appContext = context.applicationContext
     }
 
+    /** Cloud Firestore; DebugData.Enabled swaps in the in-memory worst-case data instead. */
     val foodSpotRepository: FoodSpotRepository by lazy {
-        FakeFoodSpotRepository(spots = DebugData.spotsOr(SeedFoodSpots)) // DebugData.Enabled = worst-case data
+        if (DebugData.Enabled) FakeFoodSpotRepository(spots = DebugData.spotsOr(SeedFoodSpots))
+        else FirestoreFoodSpotRepository(createFirestore(), appScope)
     }
+    val networkMonitor: NetworkMonitor by lazy { ConnectivityNetworkMonitor(appContext, appScope) }
     val userLocationProvider: UserLocationProvider by lazy { FusedUserLocationProvider(appContext, appScope) }
     val profileRepository: ProfileRepository by lazy {
         if (DebugData.Enabled) InMemoryProfileRepository(DebugData.ProfileName)

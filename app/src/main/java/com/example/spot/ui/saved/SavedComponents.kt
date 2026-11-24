@@ -90,7 +90,7 @@ internal fun SavedSpotCard(item: SavedItem, onClick: () -> Unit, onRemove: () ->
             .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SpotPhoto(item.photo, Modifier.size(64.dp))
+        SpotPhoto(item.photoUrl, Modifier.size(64.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(

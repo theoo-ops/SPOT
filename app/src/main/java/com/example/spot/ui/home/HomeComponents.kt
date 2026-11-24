@@ -2,7 +2,6 @@ package com.example.spot.ui.home
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -43,7 +42,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -54,6 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.spot.R
+import com.example.spot.ui.components.SpotImage
 import com.example.spot.ui.components.RatingLabel
 import com.example.spot.ui.motion.PressMotion
 import com.example.spot.ui.motion.rememberPressScale
@@ -270,7 +269,7 @@ internal fun SpotCard(spot: SpotItem, onClick: () -> Unit, modifier: Modifier = 
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SpotPhoto(spot.photo, Modifier.size(64.dp))
+        SpotPhoto(spot.photoUrl, Modifier.size(64.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -300,22 +299,10 @@ internal fun SpotCard(spot: SpotItem, onClick: () -> Unit, modifier: Modifier = 
     }
 }
 
-/** Photo, or a tinted placeholder with the fork-and-knife icon when there is none. */
+/** Photo from its URL, or the fork-and-knife placeholder while loading, on error, and when there is none. */
 @Composable
-internal fun SpotPhoto(@DrawableRes photo: Int?, modifier: Modifier = Modifier) {
-    val shape = RoundedCornerShape(12.dp)
-    if (photo != null) {
-        Image(painterResource(photo), contentDescription = null, contentScale = ContentScale.Crop, modifier = modifier.clip(shape))
-    } else {
-        Box(modifier.clip(shape).background(MaterialTheme.colorScheme.primaryContainer), contentAlignment = Alignment.Center) {
-            Icon(
-                painter = painterResource(R.drawable.ic_restaurant),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.7f),
-                modifier = Modifier.size(28.dp),
-            )
-        }
-    }
+internal fun SpotPhoto(photoUrl: String?, modifier: Modifier = Modifier) {
+    SpotImage(photoUrl, modifier.clip(RoundedCornerShape(12.dp)))
 }
 
 /** Static (no shimmer: Home is seen constantly and a loop would be noise). */

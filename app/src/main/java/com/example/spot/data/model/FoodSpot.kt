@@ -1,7 +1,5 @@
 package com.example.spot.data.model
 
-import androidx.annotation.DrawableRes
-
 data class GeoPoint(val latitude: Double, val longitude: Double)
 
 data class FoodSpot(
@@ -13,9 +11,12 @@ data class FoodSpot(
     val latitude: Double,
     val longitude: Double,
     val address: String,
+    /** Free text ("8:00 AM – 9:00 PM"); empty when unknown (the Details row is hidden then). */
     val hours: String,
-    /** Local drawable for now; becomes an image URL once there is a backend. Null = no photo. */
-    @param:DrawableRes val photo: Int? = null,
+    /** An https image URL (Firebase Storage or any host). Null = no photo: the fork-and-knife placeholder. */
+    val photoUrl: String? = null,
+    /** Number of ratings behind [rating]; null when unknown (Details hides "(120 reviews)"). */
+    val reviewCount: Int? = null,
 ) {
     val location: GeoPoint get() = GeoPoint(latitude, longitude)
 }

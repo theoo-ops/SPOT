@@ -18,7 +18,7 @@ import com.example.spot.ui.theme.SpotTheme
 
 private fun items(spots: List<FoodSpot>, withDistance: Boolean = true) = spots.mapIndexed { i, spot ->
     SavedItem(
-        id = spot.id, name = spot.name, photo = spot.photo,
+        id = spot.id, name = spot.name, photoUrl = spot.photoUrl,
         distanceLabel = if (withDistance) Distance.format(Distance.meters(SpotGeo.ReferencePoint, spot.location)) else null,
         savedAt = 1_000_000L - i,
     )

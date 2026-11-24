@@ -97,7 +97,7 @@ fun DetailsScreen(
         val collapsed by remember(heroHeight, topBarHeight) {
             derivedStateOf { scroll.value >= with(density) { (heroHeight - topBarHeight).toPx() } }
         }
-        val hasPhoto = loaded?.spot?.photo != null
+        val hasPhoto = loaded?.spot?.photoUrl != null
         StatusBarIcons(light = hasPhoto && !collapsed && state !is DetailsUiState.NotFound)
 
         when (state) {
@@ -106,7 +106,7 @@ fun DetailsScreen(
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                         if (loaded != null) {
-                            DetailsHero(loaded.spot.photo, heroHeight, statusTop)
+                            DetailsHero(loaded.spot.photoUrl, heroHeight, statusTop)
                             DetailsBody(loaded.spot, Modifier.windowInsetsPadding(horizontalSafe))
                         } else {
                             LoadingContent(heroHeight, Modifier.windowInsetsPadding(horizontalSafe))
@@ -153,9 +153,9 @@ fun DetailsScreen(
         }
     }
 
-    val photo = loaded?.spot?.photo
+    val photo = loaded?.spot?.photoUrl
     if (showPhoto && loaded != null && photo != null) {
-        PhotoViewer(photo = photo, name = loaded.spot.name, onDismiss = { showPhoto = false })
+        PhotoViewer(photoUrl = photo, name = loaded.spot.name, onDismiss = { showPhoto = false })
     }
 }
 

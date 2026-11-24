@@ -3,12 +3,10 @@ package com.example.spot.ui.details
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
-import androidx.annotation.DrawableRes
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -83,6 +81,7 @@ import androidx.core.net.toUri
 import androidx.core.view.WindowCompat
 import com.example.spot.R
 import com.example.spot.location.Distance
+import com.example.spot.ui.components.SpotImage
 import com.example.spot.ui.motion.LocalAnimationsEnabled
 import com.example.spot.ui.motion.rememberPressScale
 import com.example.spot.ui.theme.StarYellow
@@ -96,28 +95,24 @@ internal val ContentMargin = 24.dp
 
 /** Photo cropped to fill, edge to edge behind the status bar, straight bottom edge. The scrim is pinned (see [TopScrim]). */
 @Composable
-internal fun DetailsHero(@DrawableRes photo: Int?, height: Dp, statusTop: Dp, modifier: Modifier = Modifier) {
-    Box(modifier.fillMaxWidth().height(height)) {
-        if (photo != null) {
-            Image(
-                painter = painterResource(photo),
-                contentDescription = null, // decorative here; the viewer describes it
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize(),
+internal fun DetailsHero(photoUrl: String?, height: Dp, statusTop: Dp, modifier: Modifier = Modifier) {
+    SpotImage(
+        url = photoUrl,
+        modifier = modifier.fillMaxWidth().height(height),
+        contentDescription = null, // decorative here; the viewer describes it
+    ) {
+        // Loading, broken URL or no photo: the same blush placeholder as the list thumbnails,
+        // its icon centered below the status bar.
+        Box(
+            Modifier.matchParentSize().background(MaterialTheme.colorScheme.primaryContainer).padding(top = statusTop),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_restaurant),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
+                modifier = Modifier.size(72.dp),
             )
-        } else {
-            // Missing photo: the same blush placeholder as the list thumbnails, centered below the status bar.
-            Box(
-                Modifier.fillMaxSize().background(MaterialTheme.colorScheme.primaryContainer).padding(top = statusTop),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    painter = painterResource(R.drawable.ic_restaurant),
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                    modifier = Modifier.size(72.dp),
-                )
-            }
         }
     }
 }
@@ -401,7 +396,7 @@ internal fun NotFoundContent(onBack: () -> Unit, modifier: Modifier = Modifier) 
 
 /** Full screen on black, photo fitted (never cropped). Back or the X closes it. */
 @Composable
-internal fun PhotoViewer(@DrawableRes photo: Int, name: String, onDismiss: () -> Unit) {
+internal fun PhotoViewer(photoUrl: String, name: String, onDismiss: () -> Unit) {
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
@@ -416,12 +411,20 @@ internal fun PhotoViewer(@DrawableRes photo: Int, name: String, onDismiss: () ->
             }
         }
         Box(Modifier.fillMaxSize().background(Color.Black)) {
-            Image(
-                painter = painterResource(photo),
+            SpotImage(
+                url = photoUrl,
                 contentDescription = stringResource(R.string.details_cd_photo, name),
                 contentScale = ContentScale.Fit,
                 modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            )
+            ) {
+                // Loading or failed: a dim fork and knife on the black.
+                Icon(
+                    painter = painterResource(R.drawable.ic_restaurant),
+                    contentDescription = null,
+                    tint = Color.White.copy(alpha = 0.4f),
+                    modifier = Modifier.align(Alignment.Center).size(72.dp),
+                )
+            }
             IconButton(onClick = onDismiss, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp)) {
                 Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.details_close_photo), tint = Color.White)
             }
