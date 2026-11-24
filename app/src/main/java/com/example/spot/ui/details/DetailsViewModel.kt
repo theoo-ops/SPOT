@@ -1,6 +1,5 @@
 package com.example.spot.ui.details
 
-import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.createSavedStateHandle
@@ -40,13 +39,14 @@ data class SpotDetails(
     val category: String?,
     /** null = nobody has rated it yet: shows "New", like Home. */
     val rating: Double?,
-    /** Not in FoodSpot yet, so always null for now and "(120 reviews)" stays hidden. */
+    /** null when the document has no reviewCount: "(120 reviews)" is hidden. */
     val reviewCount: Int? = null,
     /** null without a precise location fix. */
     val distanceMeters: Double?,
     val hours: String?,
     val address: String?,
-    @param:DrawableRes val photo: Int?,
+    /** https URL; null = no photo (placeholder, no View Photos button). */
+    val photoUrl: String?,
     val latitude: Double,
     val longitude: Double,
 )
@@ -56,10 +56,11 @@ internal fun FoodSpot.toDetails(origin: GeoPoint?) = SpotDetails(
     name = name,
     category = category.takeIf { it.isNotBlank() },
     rating = rating,
+    reviewCount = reviewCount,
     distanceMeters = origin?.let { Distance.meters(it, location) },
     hours = hours.takeIf { it.isNotBlank() },
     address = address.takeIf { it.isNotBlank() },
-    photo = photo,
+    photoUrl = photoUrl,
     latitude = latitude,
     longitude = longitude,
 )

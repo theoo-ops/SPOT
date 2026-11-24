@@ -135,6 +135,22 @@
     <string name="details_not_found_body">It may have been removed, or the link is out of date.</string>
     <string name="details_go_back">Go back</string>
 
+    <!-- Network and loading states (Home, Search, Explore Map) -->
+    <string name="connectivity_banner_offline">You’re offline. Showing saved spots.</string>
+    <string name="connectivity_banner_cant_refresh">Can’t refresh right now. Showing saved spots.</string>
+    <string name="connectivity_offline_title">You’re offline</string>
+    <string name="connectivity_offline_body">Connect to Wi-Fi or mobile data to load food spots.</string>
+    <string name="connectivity_cant_reach_title">Can’t reach SPOT</string>
+    <string name="connectivity_timeout_title">The connection timed out</string>
+    <string name="connectivity_check_connection_body">Check your connection, then try again.</string>
+    <string name="connectivity_no_access_title">Food spots aren’t available</string>
+    <string name="connectivity_no_access_body">SPOT can’t open its list of food spots right now. Try again later.</string>
+    <string name="connectivity_unknown_title">Something went wrong</string>
+    <string name="connectivity_unknown_body">Food spots didn’t load. Try again.</string>
+    <string name="connectivity_empty_title">No food spots yet</string>
+    <string name="connectivity_empty_body">New places are on the way. Check back soon.</string>
+    <string name="connectivity_try_again">Try again</string>
+
     <!-- Explore Map -->
     <string name="explore_title">Explore Map</string>
     <string name="explore_map_description">Map of nearby food spots</string>

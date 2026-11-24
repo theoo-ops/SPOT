@@ -15,6 +15,7 @@ import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
+import com.example.spot.ui.connectivity.ConnectivityFrame
 import com.example.spot.ui.details.DetailsRoute
 import com.example.spot.ui.explore.ExploreMapRoute
 import com.example.spot.ui.home.HomeRoute
@@ -51,7 +52,7 @@ fun SpotNavHost(navController: NavHostController, modifier: Modifier = Modifier)
         popExitTransition = { ExitTransition.None },
     ) {
         composable(SpotDestination.Home.route) {
-            TabSurface {
+            DataSurface(replaceWhenEmpty = true) {
                 HomeRoute(
                     onSearchClick = {
                         navController.navigateToTab(SpotDestination.Explore)
@@ -69,7 +70,7 @@ fun SpotNavHost(navController: NavHostController, modifier: Modifier = Modifier)
         composable(SpotDestination.Explore.route) { entry ->
             val focusRequested by entry.savedStateHandle.getStateFlow(SpotRoutes.FocusSearchKey, false)
                 .collectAsStateWithLifecycle()
-            TabSurface {
+            DataSurface(replaceWhenEmpty = true) {
                 SearchRoute(
                     focusRequested = focusRequested,
                     onFocusRequestHandled = { entry.savedStateHandle[SpotRoutes.FocusSearchKey] = false },
@@ -106,7 +107,7 @@ fun SpotNavHost(navController: NavHostController, modifier: Modifier = Modifier)
         composable(SpotRoutes.Help) { TabSurface { HelpRoute(onBack = { navController.popBackStack() }) } }
 
         composable(SpotRoutes.ExploreMap) {
-            TabSurface {
+            DataSurface(replaceWhenEmpty = false) {
                 ExploreMapRoute(
                     onBack = { navController.popBackStack() },
                     onOpenDetails = { id -> navController.navigate(SpotRoutes.details(id)) { launchSingleTop = true } },
@@ -137,6 +138,16 @@ private fun TabSurface(content: @Composable () -> Unit) {
     ) {
         content()
     }
+}
+
+/**
+ * A data screen (Home, Search, Explore Map): the offline banner on top and, when [replaceWhenEmpty],
+ * the "Try again" state instead of the screen when there are no spots at all. The map keeps its
+ * own screen (it still works without pins), so it only gets the banner.
+ */
+@Composable
+private fun DataSurface(replaceWhenEmpty: Boolean, content: @Composable () -> Unit) {
+    TabSurface { ConnectivityFrame(replaceWhenEmpty = replaceWhenEmpty, content = content) }
 }
 
 /** Standard bottom-nav behaviour: one copy per tab, each tab's state saved and restored. */

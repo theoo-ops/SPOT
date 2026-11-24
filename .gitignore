@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# Firebase: service-account keys are passwords to your whole project. Never commit them.
+*-firebase-adminsdk-*.json
+serviceAccountKey*.json
+firebase/seed/node_modules/
+firebase-debug.log
+firestore-debug.log

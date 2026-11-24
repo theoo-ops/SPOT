@@ -1,6 +1,5 @@
 package com.example.spot.ui.saved
 
-import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -23,7 +22,7 @@ import kotlinx.coroutines.launch
 data class SavedItem(
     val id: String,
     val name: String,
-    @param:DrawableRes val photo: Int?,
+    val photoUrl: String?,
     /** Null when location is unavailable: the card shows the name only. */
     val distanceLabel: String?,
     /** Kept so Undo can put the spot back in its original place. */
@@ -51,7 +50,7 @@ class SavedViewModel(
         SavedUiState(
             isLoading = false,
             items = saved.map { (entry, spot) ->
-                SavedItem(spot.id, spot.name, spot.photo, Distance.labelOrNull(origin, spot.location), entry.savedAt)
+                SavedItem(spot.id, spot.name, spot.photoUrl, Distance.labelOrNull(origin, spot.location), entry.savedAt)
             },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SavedUiState())

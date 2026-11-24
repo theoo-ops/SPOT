@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.kotlin.compose)
     // Reads MAPS_API_KEY from local.properties (not committed) and injects it into the manifest.
     alias(libs.plugins.secrets)
+    // Reads app/google-services.json (from the Firebase console) so Firebase knows which project to use.
+    alias(libs.plugins.google.services)
 }
 
 secrets {
@@ -64,6 +66,11 @@ dependencies {
     implementation(libs.play.services.maps)
     implementation(libs.play.services.location)
     implementation(libs.androidx.datastore.preferences)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.coil.compose)
+    implementation(libs.coil.network.okhttp) // Coil 3 loads https URLs only with a network module
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
