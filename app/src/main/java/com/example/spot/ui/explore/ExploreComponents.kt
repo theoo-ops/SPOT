@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +47,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -70,7 +73,7 @@ private val UserBlue = Color(0xFF2F80ED)
 // ---------- Top bar ----------
 
 @Composable
-internal fun ExploreTopBar(onBack: () -> Unit, onFilter: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ExploreTopBar(onBack: () -> Unit, onFilter: () -> Unit, modifier: Modifier = Modifier, activeFilters: Int = 0) {
     Box(modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp)) {
         IconButton(onClick = onBack, modifier = Modifier.align(Alignment.CenterStart)) {
             Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.cd_back))
@@ -83,8 +86,13 @@ internal fun ExploreTopBar(onBack: () -> Unit, onFilter: () -> Unit, modifier: M
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.align(Alignment.Center).padding(horizontal = 56.dp).semantics { heading() },
         )
+        // A number badge while filters are on; TalkBack hears "Filters, 2 on".
+        val filterLabel = if (activeFilters == 0) stringResource(R.string.cd_filters)
+        else pluralStringResource(R.plurals.cd_filters_on, activeFilters, activeFilters)
         IconButton(onClick = onFilter, modifier = Modifier.align(Alignment.CenterEnd)) {
-            Icon(painterResource(R.drawable.ic_tune), contentDescription = stringResource(R.string.cd_filters))
+            BadgedBox(badge = { if (activeFilters > 0) Badge { Text("$activeFilters") } }) {
+                Icon(painterResource(R.drawable.ic_tune), contentDescription = filterLabel)
+            }
         }
     }
 }
@@ -264,7 +272,7 @@ internal fun LocateButton(isLocating: Boolean, onClick: () -> Unit, modifier: Mo
 // ---------- Empty category ----------
 
 @Composable
-internal fun EmptyMapMessage(category: String, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
+internal fun EmptyMapMessage(title: String, body: String, action: String, onAction: () -> Unit, modifier: Modifier = Modifier) {
     val shape = RoundedCornerShape(16.dp)
     Column(
         modifier = modifier
@@ -278,18 +286,18 @@ internal fun EmptyMapMessage(category: String, onShowAll: () -> Unit, modifier: 
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         Text(
-            text = stringResource(R.string.explore_empty_title, category),
+            text = title,
             style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
             textAlign = TextAlign.Center,
         )
         Text(
-            text = stringResource(R.string.explore_empty_body),
+            text = body,
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.width(1.dp).height(4.dp))
-        PillButton(stringResource(R.string.home_empty_action), onClick = onShowAll)
+        PillButton(action, onClick = onAction)
     }
 }
 

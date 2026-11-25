@@ -1,5 +1,6 @@
 package com.example.spot.ui.profile
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -44,7 +45,15 @@ fun ProfileRoute(
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ProfileScreen(state, viewModel::saveName, onOpenSaved, onOpenSettings, onOpenAbout, onOpenHelp, viewModel::signOut)
+    val activity = LocalActivity.current // Google accounts re-pick their account before deleting
+    ProfileScreen(
+        state, viewModel::saveName, onOpenSaved, onOpenSettings, onOpenAbout, onOpenHelp, viewModel::signOut,
+        deleteStep = viewModel.deleteStep,
+        onStartDelete = viewModel::startDelete,
+        onContinueDelete = { viewModel.continueDelete(activity) },
+        onDeleteWithPassword = viewModel::deleteWithPassword,
+        onDismissDelete = viewModel::dismissDelete,
+    )
 }
 
 /** Tab root: no back arrow. The whole screen scrolls (small phones, 200% font). */
@@ -58,6 +67,11 @@ fun ProfileScreen(
     onOpenHelp: () -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
+    deleteStep: DeleteStep? = null,
+    onStartDelete: () -> Unit = {},
+    onContinueDelete: () -> Unit = {},
+    onDeleteWithPassword: (String) -> Unit = {},
+    onDismissDelete: () -> Unit = {},
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
     var confirmSignOut by rememberSaveable { mutableStateOf(false) }
@@ -98,6 +112,15 @@ fun ProfileScreen(
         }
         Spacer(Modifier.height(24.dp))
         ProfileRow(painterResource(R.drawable.ic_logout), stringResource(R.string.profile_row_sign_out), onClick = { confirmSignOut = true })
+        Spacer(Modifier.height(10.dp))
+        ProfileRow(
+            painterResource(R.drawable.ic_delete_forever), stringResource(R.string.profile_row_delete),
+            onClick = onStartDelete, destructive = true,
+        )
+    }
+
+    deleteStep?.let { step ->
+        DeleteAccountDialog(step, onContinue = onContinueDelete, onDeleteWithPassword = onDeleteWithPassword, onDismiss = onDismissDelete)
     }
 
     if (confirmSignOut) {

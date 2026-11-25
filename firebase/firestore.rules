@@ -10,8 +10,11 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // The signed-in owner, with a verified email. Google accounts are always verified; email/password
+    // accounts must tap the link first (the app shows "Check your email" until then).
     function isOwner(userId) {
-      return request.auth != null && request.auth.uid == userId;
+      return request.auth != null && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
     }
 
     // Names are 1 to 30 VISIBLE characters; the app enforces that. Rules count UTF-16 units instead
@@ -31,7 +34,7 @@ service cloud.firestore {
       allow update: if isOwner(userId)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
         && validName(request.resource.data.displayName);
-      allow delete: if false;
+      allow delete: if isOwner(userId); // Delete account
 
       // users/{uid}/saved/{spotId} = { savedAt: epoch millis }
       match /saved/{spotId} {

@@ -27,6 +27,13 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Help -> Contact support. Set SUPPORT_EMAIL in gradle.properties (no code change needed).
+        val supportEmail = providers.gradleProperty("SUPPORT_EMAIL").getOrElse("support@example.com")
+        require(Regex("""^[^\s@"]+@[^\s@"]+\.[^\s@"]+$""").matches(supportEmail)) {
+            "SUPPORT_EMAIL in gradle.properties is not an email address: $supportEmail"
+        }
+        buildConfigField("String", "SUPPORT_EMAIL", "\"$supportEmail\"")
     }
 
     buildTypes {
@@ -45,6 +52,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true // BuildConfig.SUPPORT_EMAIL
     }
 }
 

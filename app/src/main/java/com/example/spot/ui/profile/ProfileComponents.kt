@@ -26,6 +26,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
@@ -54,19 +57,26 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import com.example.spot.R
 import com.example.spot.data.profile.ProfileName
+import com.example.spot.ui.motion.LocalAnimationsEnabled
 import com.example.spot.ui.motion.PressMotion
 import com.example.spot.ui.motion.rememberPressScale
 import kotlinx.coroutines.launch
@@ -163,7 +173,8 @@ internal fun StatsCard(stats: List<ProfileStat>, modifier: Modifier = Modifier) 
 
 /** Icon, label, chevron: one 56dp touch target with merged semantics. */
 @Composable
-internal fun ProfileRow(icon: Painter, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ProfileRow(icon: Painter, label: String, onClick: () -> Unit, modifier: Modifier = Modifier, destructive: Boolean = false) {
+    val tint = if (destructive) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val interaction = remember { MutableInteractionSource() }
     val scale = rememberPressScale(interaction, PressMotion.CardScale)
     Row(
@@ -178,9 +189,9 @@ internal fun ProfileRow(icon: Painter, label: String, onClick: () -> Unit, modif
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(22.dp))
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(16.dp))
-        Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyLarge, color = tint, modifier = Modifier.weight(1f))
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
@@ -267,4 +278,100 @@ internal fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
         confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.profile_sign_out_confirm)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.profile_sheet_cancel)) } },
     )
+}
+
+/**
+ * Delete account, one dialog for every step: the warning, the password (password accounts), progress, and
+ * what went wrong. Destructive buttons are red; Cancel is always the safe default.
+ */
+@Composable
+internal fun DeleteAccountDialog(
+    step: DeleteStep,
+    onContinue: () -> Unit,
+    onDeleteWithPassword: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val working = step is DeleteStep.Working
+    // Not saveable on purpose: a password is never written into saved state.
+    var password by remember { mutableStateOf("") }
+    val red = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(dismissOnBackPress = !working, dismissOnClickOutside = !working),
+        title = {
+            Text(
+                stringResource(
+                    when (step) {
+                        DeleteStep.Confirm -> R.string.delete_title
+                        is DeleteStep.Password -> R.string.delete_password_title
+                        is DeleteStep.Working -> R.string.delete_working_title
+                        is DeleteStep.Failed -> R.string.delete_failed_title
+                    },
+                ),
+            )
+        },
+        text = {
+            when (step) {
+                DeleteStep.Confirm -> Text(stringResource(R.string.delete_body))
+                is DeleteStep.Password, is DeleteStep.Working -> if (step is DeleteStep.Working && !step.withPassword) {
+                    DeleteProgress()
+                } else {
+                    Column {
+                        Text(stringResource(R.string.delete_password_body))
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedTextField(
+                            value = password,
+                            onValueChange = { password = it },
+                            enabled = !working,
+                            label = { Text(stringResource(R.string.auth_password)) },
+                            singleLine = true,
+                            isError = (step as? DeleteStep.Password)?.error != null,
+                            supportingText = (step as? DeleteStep.Password)?.error?.let { { Text(stringResource(it)) } },
+                            visualTransformation = PasswordVisualTransformation(),
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { onDeleteWithPassword(password) }),
+                            modifier = Modifier.fillMaxWidth().semantics { contentType = ContentType.Password },
+                        )
+                        if (working) {
+                            Spacer(Modifier.height(8.dp))
+                            DeleteProgress()
+                        }
+                    }
+                }
+                is DeleteStep.Failed -> Text(stringResource(step.message))
+            }
+        },
+        confirmButton = {
+            when (step) {
+                DeleteStep.Confirm -> TextButton(onClick = onContinue, colors = red) { Text(stringResource(R.string.delete_continue)) }
+                is DeleteStep.Password, is DeleteStep.Working -> TextButton(
+                    onClick = { onDeleteWithPassword(password) },
+                    enabled = !working,
+                    colors = red,
+                ) { Text(stringResource(R.string.delete_confirm)) }
+                is DeleteStep.Failed -> TextButton(onClick = onContinue) { Text(stringResource(R.string.auth_try_again)) }
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss, enabled = !working) {
+                Text(stringResource(if (step is DeleteStep.Failed) R.string.delete_close else R.string.profile_sheet_cancel))
+            }
+        },
+    )
+}
+
+/** Spinner and words; with animations off, only the words (Compose's spinner can't be stopped). */
+@Composable
+private fun DeleteProgress() {
+    val label = stringResource(R.string.delete_working_body)
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+    ) {
+        if (LocalAnimationsEnabled.current) {
+            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.width(12.dp))
+        }
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+    }
 }

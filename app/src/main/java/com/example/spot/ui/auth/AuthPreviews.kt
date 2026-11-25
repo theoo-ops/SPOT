@@ -100,3 +100,27 @@ private fun ForgotSentPreview() = Themed {
 @Preview(name = "16 Google button alone, 200%", widthDp = 360, fontScale = 2f)
 @Composable
 private fun GoogleButtonLargeFontPreview() = Themed { GoogleSignInButton(loading = false, enabled = true, onClick = {}) }
+
+// ---------- Check your email ----------
+
+@Composable
+private fun Verify(busy: AuthBusy? = null, message: AuthMessage? = null, cooldown: Int = 0, email: String = "marylein@gmail.com") =
+    VerifyEmailScreen(email, busy, message, cooldown, {}, {}, {})
+
+@Preview(name = "17 Check your email: just signed up (resend in 60 s)", widthDp = 360, heightDp = 760)
+@Composable
+private fun VerifyPreview() = Themed { Verify(cooldown = 60) }
+
+@Preview(name = "18 Check your email: not verified yet", widthDp = 360, heightDp = 800)
+@Composable
+private fun VerifyNotYetPreview() = Themed { Verify(message = AuthMessage(R.string.verify_msg_not_yet)) }
+
+@Preview(name = "19 Check your email: long address, font 200%", widthDp = 360, heightDp = 1700, fontScale = 2f)
+@Composable
+private fun VerifyLongPreview() = Themed {
+    Verify(email = "maria.clara.isabel.santos.delosreyes.mercado@students.batstate-u.edu.ph", message = AuthMessage(R.string.verify_msg_sent, isError = false))
+}
+
+@Preview(name = "20 Check your email: checking, animations off", widthDp = 360, heightDp = 760)
+@Composable
+private fun VerifyCheckingPreview() = Themed(animations = false) { Verify(busy = AuthBusy.Email) }

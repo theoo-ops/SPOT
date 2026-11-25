@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.spot.data.auth.AuthState
 import com.example.spot.di.AppGraph
 import com.example.spot.ui.auth.AuthFlow
+import com.example.spot.ui.auth.VerifyEmailRoute
 import com.example.spot.ui.motion.LocalAnimationsEnabled
 import com.example.spot.ui.splash.SplashMotion
 import com.example.spot.ui.splash.SpotSplash
@@ -56,6 +57,7 @@ fun SpotRoot() {
                 // key(uid): a different account gets a brand-new app (back stack, tabs, saved screen
                 // state); nothing from the previous account's screens survives.
                 is AuthState.SignedIn -> key(auth.uid) { SpotApp() }
+                is AuthState.Unverified -> key(auth.uid) { VerifyEmailRoute(auth.email) }
                 AuthState.SignedOut -> AuthFlow()
             }
             AnimatedVisibility(

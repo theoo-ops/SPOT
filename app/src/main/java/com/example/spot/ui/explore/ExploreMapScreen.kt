@@ -84,6 +84,10 @@ fun ExploreMapRoute(
         deniedForever = deniedForever,
         onBack = onBack,
         onCategorySelect = viewModel::selectCategory,
+        onMinRating = viewModel::setMinRating,
+        onIncludeUnrated = viewModel::setIncludeUnrated,
+        onMaxDistance = viewModel::setMaxDistance,
+        onClearFilters = viewModel::clearFilters,
         onSpotSelect = viewModel::selectSpot,
         onClearSelection = viewModel::clearSelection,
         onOpenDetails = onOpenDetails,
@@ -99,6 +103,10 @@ fun ExploreMapScreen(
     deniedForever: Boolean,
     onBack: () -> Unit,
     onCategorySelect: (String?) -> Unit,
+    onMinRating: (Double?) -> Unit,
+    onIncludeUnrated: (Boolean) -> Unit,
+    onMaxDistance: (Int?) -> Unit,
+    onClearFilters: () -> Unit,
     onSpotSelect: (String) -> Unit,
     onClearSelection: () -> Unit,
     onOpenDetails: (String) -> Unit,
@@ -133,6 +141,7 @@ fun ExploreMapScreen(
         if (!mapLoaded) logMapDidNotLoad()
     }
 
+    var showFilters by rememberSaveable { mutableStateOf(false) } // stays open across rotation
     val online by rememberIsOnline()
     var dismissed by rememberSaveable { mutableStateOf(emptySet<String>()) }
     val banner = when {
@@ -156,7 +165,7 @@ fun ExploreMapScreen(
     }
 
     Column(modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
-        ExploreTopBar(onBack = onBack, onFilter = { /* TODO: filters sheet (later step) */ })
+        ExploreTopBar(onBack = onBack, onFilter = { showFilters = true }, activeFilters = state.filters.activeCount)
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
             GoogleMap(
@@ -239,12 +248,24 @@ fun ExploreMapScreen(
                 }
             }
 
-            if (!state.isLoadingSpots && state.spots.isEmpty() && state.selectedCategory != null) {
-                EmptyMapMessage(
-                    category = state.selectedCategory,
-                    onShowAll = { onCategorySelect(null) },
-                    modifier = Modifier.align(Alignment.Center).padding(24.dp),
-                )
+            if (!state.isLoadingSpots && state.spots.isEmpty()) {
+                when {
+                    // Filters first: clearing them is the smaller step back.
+                    state.filters.isActive -> EmptyMapMessage(
+                        title = stringResource(R.string.explore_empty_filtered_title),
+                        body = stringResource(R.string.explore_empty_filtered_body),
+                        action = stringResource(R.string.explore_clear_filters),
+                        onAction = onClearFilters,
+                        modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    )
+                    state.selectedCategory != null -> EmptyMapMessage(
+                        title = stringResource(R.string.explore_empty_title, state.selectedCategory),
+                        body = stringResource(R.string.explore_empty_body),
+                        action = stringResource(R.string.home_empty_action),
+                        onAction = { onCategorySelect(null) },
+                        modifier = Modifier.align(Alignment.Center).padding(24.dp),
+                    )
+                }
             }
 
             LocateButton(
@@ -253,6 +274,19 @@ fun ExploreMapScreen(
                 modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
             )
         }
+    }
+
+    if (showFilters) {
+        FiltersSheet(
+            filters = state.filters,
+            distanceAvailable = state.distanceFilterAvailable,
+            matchingCount = state.spots.size,
+            onMinRating = onMinRating,
+            onIncludeUnrated = onIncludeUnrated,
+            onMaxDistance = onMaxDistance,
+            onReset = onClearFilters,
+            onDismiss = { showFilters = false },
+        )
     }
 }
 
