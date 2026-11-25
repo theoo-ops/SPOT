@@ -1,19 +1,27 @@
 package com.example.spot.di
 
 import android.content.Context
+import android.util.Log
+import com.example.spot.R
 import com.example.spot.data.FoodSpotRepository
+import com.example.spot.data.auth.AuthRepository
+import com.example.spot.data.auth.CredentialManagerGoogleIdTokenSource
+import com.example.spot.data.auth.FirebaseAuthRepository
+import com.example.spot.data.auth.InMemoryAuthRepository
 import com.example.spot.data.fake.DebugData
 import com.example.spot.data.fake.FakeFoodSpotRepository
 import com.example.spot.data.fake.SeedFoodSpots
-import com.example.spot.data.profile.DataStoreProfileRepository
+import com.example.spot.data.profile.FirestoreProfileRepository
 import com.example.spot.data.profile.InMemoryProfileRepository
 import com.example.spot.data.profile.ProfileRepository
-import com.example.spot.data.profile.profileDataStore
+import com.example.spot.data.profile.UserDocuments
 import com.example.spot.data.saved.DataStoreSavedSpotsRepository
+import com.example.spot.data.saved.FirestoreSavedSpotsRepository
 import com.example.spot.data.saved.InMemorySavedSpotsRepository
 import com.example.spot.data.saved.SavedSpotsRepository
 import com.example.spot.data.saved.savedSpotsDataStore
 import com.example.spot.data.remote.FirestoreFoodSpotRepository
+import com.example.spot.data.remote.createAuth
 import com.example.spot.data.remote.createFirestore
 import com.example.spot.location.FusedUserLocationProvider
 import com.example.spot.location.UserLocationProvider
@@ -34,19 +42,47 @@ object AppGraph {
         appContext = context.applicationContext
     }
 
+    /** One Firestore instance for spots, profiles and saved spots (its settings can only be set once). */
+    private val firestore by lazy { createFirestore() }
+    private val userDocuments by lazy { UserDocuments(firestore) { Log.w("SpotProfile", it) } }
+
+    /** Firebase Authentication; DebugData.Enabled skips sign-in with an always-signed-in fake. */
+    val authRepository: AuthRepository by lazy {
+        if (DebugData.Enabled) InMemoryAuthRepository()
+        else FirebaseAuthRepository(
+            auth = createAuth(),
+            users = userDocuments,
+            network = networkMonitor,
+            google = CredentialManagerGoogleIdTokenSource(appContext.getString(R.string.default_web_client_id)) { Log.w("SpotAuth", it) },
+            appContext = appContext,
+            scope = appScope,
+            log = { Log.w("SpotAuth", it) },
+        )
+    }
+
     /** Cloud Firestore; DebugData.Enabled swaps in the in-memory worst-case data instead. */
     val foodSpotRepository: FoodSpotRepository by lazy {
         if (DebugData.Enabled) FakeFoodSpotRepository(spots = DebugData.spotsOr(SeedFoodSpots))
-        else FirestoreFoodSpotRepository(createFirestore(), appScope)
+        else FirestoreFoodSpotRepository(firestore, appScope)
     }
     val networkMonitor: NetworkMonitor by lazy { ConnectivityNetworkMonitor(appContext, appScope) }
     val userLocationProvider: UserLocationProvider by lazy { FusedUserLocationProvider(appContext, appScope) }
+
+    /** The signed-in user's users/{uid} document. */
     val profileRepository: ProfileRepository by lazy {
         if (DebugData.Enabled) InMemoryProfileRepository(DebugData.ProfileName)
-        else DataStoreProfileRepository(appContext.profileDataStore)
+        else FirestoreProfileRepository(authRepository.authState, userDocuments)
     }
+
+    /** Per account in users/{uid}/saved. Spots saved on this phone before Step 10 move into the first account. */
     val savedSpotsRepository: SavedSpotsRepository by lazy {
         if (DebugData.Enabled) InMemorySavedSpotsRepository(DebugData.savedEntries())
-        else DataStoreSavedSpotsRepository(appContext.savedSpotsDataStore)
+        else FirestoreSavedSpotsRepository(
+            firestore = firestore,
+            authState = authRepository.authState,
+            legacy = DataStoreSavedSpotsRepository(appContext.savedSpotsDataStore),
+            scope = appScope,
+            log = { Log.w("SpotSaved", it) },
+        )
     }
 }

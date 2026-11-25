@@ -24,6 +24,7 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -254,4 +255,16 @@ internal fun EditNameContent(
             Button(onClick = onSave) { Text(stringResource(R.string.profile_sheet_save)) }
         }
     }
+}
+
+/** Asks first: signing out is easy to tap by mistake at the bottom of the list. Standard Material dialog. */
+@Composable
+internal fun SignOutDialog(onConfirm: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.profile_sign_out_title)) },
+        text = { Text(stringResource(R.string.profile_sign_out_body)) },
+        confirmButton = { TextButton(onClick = onConfirm) { Text(stringResource(R.string.profile_sign_out_confirm)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.profile_sheet_cancel)) } },
+    )
 }

@@ -3,9 +3,13 @@
 Spot data lives in Cloud Firestore, collection `establishments`, one document per spot.
 You edit it in the Firebase console; the app only reads it.
 
+Accounts use Firebase Authentication (email/password and Google). Each account has a profile
+document `users/{uid}` (`displayName`, `createdAt`) and its saved spots in `users/{uid}/saved/{spotId}`
+(`savedAt`, epoch millis). Only the signed-in owner can read or write them (see `firestore.rules`).
+
 | File | What it is |
 |---|---|
-| `firestore.rules` | Firestore security rules: anyone reads `establishments`, nobody writes from the app. |
+| `firestore.rules` | Firestore security rules: anyone reads `establishments`, nobody writes them from the app; each user reads and writes only their own `users/{uid}` and its `saved` spots. |
 | `storage.rules` | Storage rules: anyone views files under `establishments/`, nobody uploads from the app. |
 | `firebase.json` | Tells the Firebase CLI where the rules are, and sets up the local emulator. |
 | `seed/establishments.json` | The 8 starting spots (same ids as the old fake data). |
@@ -50,8 +54,9 @@ in Logcat under the tag `FirestoreSpots`, with the reason.
 
 ```
 npm install -g firebase-tools
-firebase emulators:start --only firestore --project demo-spot     (in this firebase folder)
+firebase emulators:start --only firestore,auth --project demo-spot     (in this firebase folder)
 adb reverse tcp:8080 tcp:8080
+adb reverse tcp:9099 tcp:9099
 ```
 Then in another terminal, in `firebase/seed`:
 ```
@@ -59,5 +64,7 @@ $env:FIRESTORE_EMULATOR_HOST = "127.0.0.1:8080"
 node seed-firestore.mjs establishments.json --project demo-spot
 node seed-firestore.mjs debug-establishments.json --project demo-spot
 ```
-In the app, set `FirestoreEmulator.Enabled = true` (data/remote/FirestoreSetup.kt). Set it back
-to `false` before building for anyone else. Emulator-only options: `--clear`, `--many 1000`.
+In the app, set `FirestoreEmulator.Enabled = true` (data/remote/FirestoreSetup.kt): Firestore and Auth
+then both use the emulators (accounts you create there are fake and vanish when it stops). Set it back
+to `false` before building for anyone else. Real Google sign-in does not work against the Auth emulator.
+Emulator-only options: `--clear`, `--many 1000`.

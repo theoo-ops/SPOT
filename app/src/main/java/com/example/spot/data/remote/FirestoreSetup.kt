@@ -1,20 +1,23 @@
 package com.example.spot.data.remote
 
 import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.auth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.firestore
 import com.google.firebase.firestore.firestoreSettings
 import com.google.firebase.firestore.persistentCacheSettings
 
 /**
- * Local Firestore emulator for development (see firebase/README.md). Off by default; never ship it on.
- * Run `adb reverse tcp:8080 tcp:8080` first: it forwards port 8080 on the phone (Android emulator
- * or USB phone) to your computer, so 127.0.0.1 reaches the emulator.
+ * Local Firestore and Auth emulators for development (see firebase/README.md). Off by default; never ship
+ * it on. Run `adb reverse tcp:8080 tcp:8080` and `adb reverse tcp:9099 tcp:9099` first: they forward
+ * those ports on the phone (Android emulator or USB phone) to your computer, so 127.0.0.1 reaches them.
  */
 object FirestoreEmulator {
     const val Enabled = false
     const val Host = "127.0.0.1"
     const val Port = 8080
+    const val AuthPort = 9099
 }
 
 /**
@@ -30,4 +33,9 @@ fun createFirestore(): FirebaseFirestore = Firebase.firestore.apply {
     }
     // After the settings: assigning settings resets the host, which would undo useEmulator().
     if (FirestoreEmulator.Enabled) useEmulator(FirestoreEmulator.Host, FirestoreEmulator.Port)
+}
+
+/** The app's one FirebaseAuth instance; on the Auth emulator when [FirestoreEmulator.Enabled]. */
+fun createAuth(): FirebaseAuth = Firebase.auth.apply {
+    if (FirestoreEmulator.Enabled) useEmulator(FirestoreEmulator.Host, FirestoreEmulator.AuthPort)
 }

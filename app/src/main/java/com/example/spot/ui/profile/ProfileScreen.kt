@@ -44,7 +44,7 @@ fun ProfileRoute(
     viewModel: ProfileViewModel = viewModel(factory = ProfileViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ProfileScreen(state, viewModel::saveName, onOpenSaved, onOpenSettings, onOpenAbout, onOpenHelp)
+    ProfileScreen(state, viewModel::saveName, onOpenSaved, onOpenSettings, onOpenAbout, onOpenHelp, viewModel::signOut)
 }
 
 /** Tab root: no back arrow. The whole screen scrolls (small phones, 200% font). */
@@ -56,9 +56,11 @@ fun ProfileScreen(
     onOpenSettings: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenHelp: () -> Unit,
+    onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
+    var confirmSignOut by rememberSaveable { mutableStateOf(false) }
 
     Column(
         modifier = modifier
@@ -94,6 +96,12 @@ fun ProfileScreen(
             ProfileRow(rememberVectorPainter(Icons.Outlined.Info), stringResource(R.string.profile_row_about), onOpenAbout)
             ProfileRow(painterResource(R.drawable.ic_help_outline), stringResource(R.string.profile_row_help), onOpenHelp)
         }
+        Spacer(Modifier.height(24.dp))
+        ProfileRow(painterResource(R.drawable.ic_logout), stringResource(R.string.profile_row_sign_out), onClick = { confirmSignOut = true })
+    }
+
+    if (confirmSignOut) {
+        SignOutDialog(onConfirm = { confirmSignOut = false; onSignOut() }, onDismiss = { confirmSignOut = false })
     }
 
     if (editing) {

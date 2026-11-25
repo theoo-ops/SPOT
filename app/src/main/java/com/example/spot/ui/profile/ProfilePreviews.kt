@@ -28,7 +28,7 @@ private fun Themed(content: @Composable () -> Unit) = SpotTheme {
 }
 
 @Composable
-private fun PreviewProfile(state: ProfileUiState) = Themed { ProfileScreen(state, {}, {}, {}, {}, {}) }
+private fun PreviewProfile(state: ProfileUiState) = Themed { ProfileScreen(state, {}, {}, {}, {}, {}, {}) }
 
 @Preview(name = "1 Mockup: Marylein, 3 favorites", widthDp = 360, heightDp = 760)
 @Composable
@@ -77,3 +77,7 @@ private fun AboutPreview() = Themed { AboutScreen("0.1.0", {}) }
 @Preview(name = "12 Help", widthDp = 360, heightDp = 900)
 @Composable
 private fun HelpPreview() = Themed { HelpScreen(remember { SnackbarHostState() }, {}, {}) }
+
+@Preview(name = "13 Sign-out dialog", widthDp = 360)
+@Composable
+private fun SignOutDialogPreview() = Themed { SignOutDialog({}, {}) }
