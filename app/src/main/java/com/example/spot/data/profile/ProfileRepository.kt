@@ -17,7 +17,7 @@ import java.text.BreakIterator
 import java.text.Normalizer
 import java.util.Locale
 
-/** The local profile: just a display name. No sign-in, no network; nothing leaves the device. */
+/** The profile: just a display name. Signed in, it lives in users/{uid} (see FirestoreProfileRepository). */
 interface ProfileRepository {
     /** Always normalised (see [ProfileName.normalize]); "Guest" until the user sets a name. */
     val displayName: Flow<String>
@@ -33,6 +33,32 @@ object ProfileName {
 
     /** Trimmed, at most [MaxLength] characters, and [Guest] when empty. */
     fun normalize(raw: String): String = take(raw.trim(), MaxLength).trim().ifEmpty { Guest }
+
+    /**
+     * Firestore rules count a name's length in UTF-16 units, where an emoji counts 2 and a family emoji
+     * 8, so 30 visible characters can be more than 30 "rules characters". The rules allow up to this many;
+     * [forStorage] guarantees it.
+     */
+    const val StorageMaxUnits = 120
+
+    /** [normalize]d, then cut (never mid-emoji) until it fits the rules' [StorageMaxUnits]. */
+    fun forStorage(raw: String): String {
+        var name = normalize(raw)
+        while (name.length > StorageMaxUnits) name = take(name, length(name) - 1).trim()
+        return name.ifEmpty { Guest }
+    }
+
+    /**
+     * The first name for a new account, from what the sign-in provider knows: the profile name (Google),
+     * else the part of the email before "@", else [Guest]. Line breaks and runs of spaces become one space;
+     * the result is trimmed and cut to [MaxLength] characters.
+     */
+    fun fromAccount(profileName: String?, email: String?): String {
+        fun clean(text: String?) = take(text.orEmpty().replace(Whitespace, " ").trim(), MaxLength).trim()
+        return clean(profileName).ifEmpty { clean(email?.substringBefore('@')) }.ifEmpty { Guest }
+    }
+
+    private val Whitespace = Regex("\\s+")
 
     /**
      * "@" + the first word, lower-cased, accents removed, letters and digits only, + "spot".

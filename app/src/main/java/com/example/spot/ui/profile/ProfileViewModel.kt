@@ -8,11 +8,13 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.example.spot.R
 import com.example.spot.data.FoodSpotRepository
+import com.example.spot.data.auth.AuthRepository
 import com.example.spot.data.profile.ProfileName
 import com.example.spot.data.profile.ProfileRepository
 import com.example.spot.data.saved.SavedSpotsRepository
 import com.example.spot.data.saved.existingSavedSpots
 import com.example.spot.di.AppGraph
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,6 +43,9 @@ class ProfileViewModel(
     private val profile: ProfileRepository,
     savedSpots: SavedSpotsRepository,
     foodSpots: FoodSpotRepository,
+    private val auth: AuthRepository,
+    /** Outlives this ViewModel: signing out removes the Profile screen (and this ViewModel) at once. */
+    private val signOutScope: CoroutineScope,
 ) : ViewModel() {
 
     val uiState: StateFlow<ProfileUiState> = combine(
@@ -60,9 +65,19 @@ class ProfileViewModel(
         viewModelScope.launch { profile.setDisplayName(name) }
     }
 
+    /** SpotRoot then shows Sign In with a fresh app behind it; nothing from this account stays on screen. */
+    fun signOut() {
+        signOutScope.launch { auth.signOut() }
+    }
+
     companion object {
         val Factory = viewModelFactory {
-            initializer { ProfileViewModel(AppGraph.profileRepository, AppGraph.savedSpotsRepository, AppGraph.foodSpotRepository) }
+            initializer {
+                ProfileViewModel(
+                    AppGraph.profileRepository, AppGraph.savedSpotsRepository, AppGraph.foodSpotRepository,
+                    AppGraph.authRepository, AppGraph.appScope,
+                )
+            }
         }
     }
 }

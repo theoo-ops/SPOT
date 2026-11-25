@@ -72,11 +72,15 @@
         <item quantity="other">%d favorites</item>
     </plurals>
     <string name="profile_sheet_title">Edit your name</string>
-    <string name="profile_sheet_body">This name stays on your phone. Leave it empty to show as Guest.</string>
+    <string name="profile_sheet_body">Shown on your profile. Leave it empty to show as Guest.</string>
     <string name="profile_sheet_label">Name</string>
     <string name="profile_sheet_counter">%1$d/%2$d</string>
     <string name="profile_sheet_save">Save</string>
     <string name="profile_sheet_cancel">Cancel</string>
+    <string name="profile_row_sign_out">Sign out</string>
+    <string name="profile_sign_out_title">Sign out of SPOT?</string>
+    <string name="profile_sign_out_body">Your saved spots stay in your account. Sign in again to see them.</string>
+    <string name="profile_sign_out_confirm">Sign out</string>
 
     <!-- App Settings -->
     <string name="settings_title">App Settings</string>
@@ -93,7 +97,7 @@
     <!-- About -->
     <string name="about_title">About SPOT</string>
     <string name="about_tagline">Searching Places, Options, and Tastes</string>
-    <string name="about_body">SPOT helps you find, compare, and save food spots around Golden Country Homes and BatStateU Alangilan. Everything you save stays on your phone.</string>
+    <string name="about_body">SPOT helps you find, compare, and save food spots around Golden Country Homes and BatStateU Alangilan. Your saved spots are kept in your account, so they follow you to any phone.</string>
 
     <!-- Help & Support -->
     <string name="help_title">Help &amp; Support</string>
@@ -166,6 +170,54 @@
     <string name="explore_empty_title">No %1$s spots on the map yet</string>
     <string name="explore_empty_body">Try another category, or show every spot.</string>
     <string name="rating_new">New</string>
+
+    <!-- Sign in, Sign up, Forgot password -->
+    <string name="auth_sign_in_title">Welcome back</string>
+    <string name="auth_sign_in_subtitle">Sign in to see your saved food spots.</string>
+    <string name="auth_sign_up_title">Create your account</string>
+    <string name="auth_sign_up_subtitle">Save food spots and find them on any phone.</string>
+    <string name="auth_forgot_title">Reset your password</string>
+    <string name="auth_forgot_subtitle">Enter your account’s email and we’ll send you a link to set a new password.</string>
+    <string name="auth_name">Name</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_password_hint">At least 6 characters</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="auth_forgot_link">Forgot password?</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_create_account">Create account</string>
+    <string name="auth_send_link">Send reset link</string>
+    <string name="auth_back_to_sign_in">Back to sign in</string>
+    <string name="auth_or">or</string>
+    <string name="auth_continue_with_google">Continue with Google</string>
+    <string name="auth_no_account">New to SPOT?</string>
+    <string name="auth_go_sign_up">Create an account</string>
+    <string name="auth_have_account">Already have an account?</string>
+    <string name="auth_go_sign_in">Sign in</string>
+    <string name="auth_progress_signing_in">Signing in…</string>
+    <string name="auth_progress_creating">Creating your account…</string>
+    <string name="auth_progress_sending">Sending…</string>
+    <string name="auth_try_again">Try again</string>
+    <!-- Field errors -->
+    <string name="auth_error_name_empty">Enter your name.</string>
+    <string name="auth_error_email_empty">Enter your email.</string>
+    <string name="auth_error_email_invalid">Enter a valid email, like name@example.com.</string>
+    <string name="auth_error_password_empty">Enter your password.</string>
+    <string name="auth_error_password_short">Use at least 6 characters.</string>
+    <!-- Messages -->
+    <string name="auth_msg_wrong_credentials">That email and password don’t match. Try again, or reset your password.</string>
+    <string name="auth_msg_email_in_use">This email already has an account. Sign in instead.</string>
+    <string name="auth_msg_user_disabled">This account is turned off. Contact support for help.</string>
+    <string name="auth_msg_too_many">Too many tries. Wait a few minutes, then try again.</string>
+    <string name="auth_msg_offline">You’re offline. Connect to Wi-Fi or mobile data, then try again.</string>
+    <string name="auth_msg_unknown">Something went wrong. Try again.</string>
+    <string name="auth_msg_reset_sent">If an account uses that email, we sent a link to reset your password. Check your inbox and spam folder.</string>
+    <string name="auth_msg_google_no_account">Add a Google account to this phone, or use email and password.</string>
+    <string name="auth_msg_google_collision">This email already has an account. Sign in with your password instead.</string>
+    <string name="auth_msg_google_play_services">Google sign-in needs Google Play services. Update it from the Play Store, or use email and password.</string>
+    <string name="auth_msg_google_interrupted">Google sign-in was interrupted.</string>
+    <string name="auth_msg_google_failed">Google sign-in didn’t work.</string>
 
     <!-- Content descriptions -->
     <string name="cd_profile">Profile</string>

@@ -69,6 +69,11 @@ dependencies {
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.firestore)
+    implementation(libs.firebase.auth)
+    // Google sign-in: Credential Manager + its Google Play services provider + the Google ID token types.
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
     implementation(libs.coil.compose)
     implementation(libs.coil.network.okhttp) // Coil 3 loads https URLs only with a network module
 

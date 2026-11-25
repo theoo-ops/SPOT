@@ -40,6 +40,11 @@ class DataStoreSavedSpotsRepository(
     override suspend fun restore(spotId: String, savedAt: Long) = update { it + (spotId to savedAt) }
     override suspend fun isSavedNow(spotId: String) = saved.first().any { it.spotId == spotId }
 
+    /** Step 10: after moving these into the signed-in account (FirestoreSavedSpotsRepository). */
+    suspend fun clear() {
+        store.edit { it.remove(EntriesKey) }
+    }
+
     private suspend fun update(change: (Map<String, Long>) -> Map<String, Long>) {
         store.edit { prefs ->
             val current = SavedEntryCodec.decode(prefs[EntriesKey]).associate { it.spotId to it.savedAt }
