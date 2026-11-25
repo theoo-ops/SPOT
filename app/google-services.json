@@ -1,20 +1,46 @@
 {
   "project_info": {
-    "project_number": "000000000000",
-    "project_id": "demo-spot",
-    "storage_bucket": "demo-spot.appspot.com"
+    "project_number": "610079246990",
+    "project_id": "spot-6996f",
+    "storage_bucket": "spot-6996f.firebasestorage.app"
   },
   "client": [
     {
       "client_info": {
-        "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
-        "android_client_info": { "package_name": "com.example.spot" }
+        "mobilesdk_app_id": "1:610079246990:android:840e815c02525dfc9697df",
+        "android_client_info": {
+          "package_name": "com.example.spot"
+        }
       },
       "oauth_client": [
-        { "client_id": "000000000000-placeholder.apps.googleusercontent.com", "client_type": 3 }
+        {
+          "client_id": "610079246990-luf031e67fqa51hna3adad36p5ge8jsn.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.spot",
+            "certificate_hash": "95d58a9eed5dfe1c2a0625b0fbb51c099c1f4f78"
+          }
+        },
+        {
+          "client_id": "610079246990-nv2t4i6fg7v4fhj1g5a68mp7lpvgvd0v.apps.googleusercontent.com",
+          "client_type": 3
+        }
       ],
-      "api_key": [ { "current_key": "AIzaSyD-SCRATCH-PLACEHOLDER-NOT-A-REAL-KEY" } ],
-      "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+      "api_key": [
+        {
+          "current_key": "AIzaSyAv1LvfQ6KKTZ0eOH7WlZ3rH03WwEskPxs"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "610079246990-nv2t4i6fg7v4fhj1g5a68mp7lpvgvd0v.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
     }
   ],
   "configuration_version": "1"
