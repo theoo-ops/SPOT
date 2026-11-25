@@ -10,6 +10,8 @@ import com.example.spot.network.NetworkMonitor
 import com.example.spot.network.NetworkStatus
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.AuthCredential
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
@@ -21,11 +23,9 @@ import com.google.firebase.auth.userProfileChangeRequest
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.async
-import kotlinx.coroutines.channels.awaitClose
-import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.callbackFlow
-import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
@@ -46,24 +46,38 @@ class FirebaseAuthRepository(
     private val log: (String) -> Unit,
 ) : AuthRepository {
 
-    override val authState: StateFlow<AuthState> = callbackFlow {
-        val listener = FirebaseAuth.AuthStateListener { trySend(it.currentUser.toState()) }
-        auth.addAuthStateListener(listener)
-        awaitClose { auth.removeAuthStateListener(listener) }
-    }.stateIn(scope, SharingStarted.Eagerly, auth.currentUser.toState())
+    private val state = MutableStateFlow(auth.currentUser.toState())
+    override val authState: StateFlow<AuthState> = state.asStateFlow()
 
     init {
-        // Already signed in at launch: make sure the profile document exists (an earlier attempt may
-        // have been offline). Does nothing when it exists.
-        auth.currentUser?.let { user -> scope.launch { users.ensureUserDoc(user.uid, user.fallbackName()) } }
+        // Already signed in (and verified) at launch: make sure the profile document exists (an earlier
+        // attempt may have been offline). Does nothing when it exists.
+        auth.currentUser?.takeIf { state.value is AuthState.SignedIn }?.let { user ->
+            scope.launch { users.ensureUserDoc(user.uid, user.fallbackName()) }
+        }
+        // Sign-in, sign-out, account deleted. (Verifying the email doesn't fire this: refreshVerification
+        // publishes that one.) Lives as long as the app, like this repository.
+        auth.addAuthStateListener { publish(it.currentUser) }
+    }
+
+    /**
+     * The one place [authState] changes. Becoming SignedIn (new account, or just verified) also creates
+     * users/{uid} if needed: the Firestore rules only accept it from a verified account.
+     */
+    private fun publish(user: FirebaseUser?) {
+        val previous = state.value
+        val next = user.toState()
+        state.value = next
+        if (user != null && next is AuthState.SignedIn && (previous as? AuthState.SignedIn)?.uid != next.uid) {
+            scope.launch { users.ensureUserDoc(user.uid, user.fallbackName()) }
+        }
     }
 
     override suspend fun signIn(email: String, password: String): AuthResult = inAppScope {
         if (isOffline()) return@inAppScope AuthResult.Failure(AuthError.Offline)
         try {
-            val user = auth.signInWithEmailAndPassword(email.trim(), password).await().user
-            user?.let { users.ensureUserDoc(it.uid, it.fallbackName()) }
-            AuthResult.Success
+            auth.signInWithEmailAndPassword(email.trim(), password).await()
+            AuthResult.Success // unverified accounts land on Check your email
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -76,10 +90,12 @@ class FirebaseAuthRepository(
         try {
             val user = auth.createUserWithEmailAndPassword(email.trim(), password).await().user
             if (user != null) {
-                val name = ProfileName.forStorage(displayName)
-                // Best effort: the Auth profile name is only the fallback if users/{uid} has to be recreated.
-                runCatching { user.updateProfile(userProfileChangeRequest { this.displayName = name }).await() }
-                users.ensureUserDoc(user.uid, name)
+                // Kept on the Auth account until the email is verified; users/{uid} is created from it then.
+                runCatching { user.updateProfile(userProfileChangeRequest { this.displayName = ProfileName.forStorage(displayName) }).await() }
+                    .onFailure { log("Saving the name on the account failed: ${it.javaClass.simpleName}") }
+                // Best effort: Check your email has "Resend email" if this one doesn't arrive.
+                runCatching { user.sendEmailVerification().await() }
+                    .onFailure { log("Sending the verification email failed: ${it.javaClass.simpleName}") }
             }
             AuthResult.Success
         } catch (e: CancellationException) {
@@ -144,6 +160,82 @@ class FirebaseAuthRepository(
 
     override suspend fun signOut() {
         auth.signOut() // authState -> SignedOut: SpotRoot swaps the app for the sign-in screens
+        clearCredentialState()
+    }
+
+    override suspend fun refreshVerification(): VerificationResult = inAppScope {
+        val user = auth.currentUser ?: return@inAppScope VerificationResult.Failed
+        if (isOffline()) return@inAppScope VerificationResult.Offline
+        try {
+            user.reload().await() // fetches emailVerified from the server
+            val fresh = auth.currentUser ?: return@inAppScope VerificationResult.Failed
+            if (!fresh.isEmailVerified) return@inAppScope VerificationResult.NotYet
+            // A new token carries email_verified = true, which the Firestore rules check.
+            fresh.getIdToken(true).await()
+            publish(fresh)
+            VerificationResult.Verified
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("Checking verification failed: ${e.javaClass.simpleName}")
+            e.toVerificationResult()
+        }
+    }
+
+    override suspend fun resendVerification(): VerificationResult = inAppScope {
+        val user = auth.currentUser ?: return@inAppScope VerificationResult.Failed
+        if (isOffline()) return@inAppScope VerificationResult.Offline
+        try {
+            user.sendEmailVerification().await()
+            VerificationResult.EmailSent
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            log("Resending the verification email failed: ${e.javaClass.simpleName}")
+            e.toVerificationResult()
+        }
+    }
+
+    override fun currentSignInMethod(): SignInMethod? {
+        val providers = auth.currentUser?.providerData?.map { it.providerId } ?: return null
+        return when {
+            EmailAuthProvider.PROVIDER_ID in providers -> SignInMethod.Password
+            GoogleAuthProvider.PROVIDER_ID in providers -> SignInMethod.Google
+            else -> null
+        }
+    }
+
+    override suspend fun deleteAccount(reauthentication: Reauthentication): DeleteAccountResult {
+        if (isOffline()) return DeleteAccountResult.Offline
+        val user = auth.currentUser ?: return DeleteAccountResult.Failed
+        val credential: AuthCredential = when (reauthentication) {
+            is Reauthentication.Password ->
+                EmailAuthProvider.getCredential(user.email ?: return DeleteAccountResult.Failed, reauthentication.password)
+            // The sheet runs in the caller's scope, like signing in.
+            is Reauthentication.Google -> when (val token = google.getIdToken(reauthentication.activityContext)) {
+                is GoogleTokenResult.Token -> GoogleAuthProvider.getCredential(token.idToken, null)
+                GoogleTokenResult.Cancelled -> return DeleteAccountResult.Cancelled
+                else -> return DeleteAccountResult.Failed
+            }
+        }
+        return inAppScope {
+            try {
+                user.reauthenticate(credential).await()
+                // Data first, while the account can still pass the rules; then the account itself.
+                users.deleteUserData(user.uid)
+                user.delete().await() // authState -> SignedOut: the app returns to Sign In
+                clearCredentialState()
+                DeleteAccountResult.Deleted
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                log("Deleting the account failed: ${e.javaClass.simpleName}")
+                e.toDeleteResult(withPassword = reauthentication is Reauthentication.Password)
+            }
+        }
+    }
+
+    private suspend fun clearCredentialState() {
         try {
             // So the Google account chooser appears next time instead of reusing the last account.
             CredentialManager.create(appContext).clearCredentialState(ClearCredentialStateRequest())
@@ -157,7 +249,18 @@ class FirebaseAuthRepository(
     private suspend fun <T> inAppScope(block: suspend () -> T): T = scope.async { block() }.await()
 }
 
-private fun FirebaseUser?.toState(): AuthState = if (this == null) AuthState.SignedOut else AuthState.SignedIn(uid)
+private fun FirebaseUser?.toState(): AuthState = if (this == null) {
+    AuthState.SignedOut
+} else {
+    accountState(uid, email, isEmailVerified, hasPassword = providerData.any { it.providerId == EmailAuthProvider.PROVIDER_ID })
+}
+
+/**
+ * Email/password accounts must verify their address before using the app. Google accounts come verified
+ * (and an email account that Google took over or linked is verified too).
+ */
+internal fun accountState(uid: String, email: String?, emailVerified: Boolean, hasPassword: Boolean): AuthState =
+    if (hasPassword && !emailVerified) AuthState.Unverified(uid, email.orEmpty()) else AuthState.SignedIn(uid)
 
 private fun FirebaseUser.fallbackName() = ProfileName.fromAccount(displayName, email)
 
@@ -172,4 +275,25 @@ internal fun Exception.toAuthError(): AuthError = when (this) {
     is FirebaseAuthInvalidCredentialsException ->
         if (errorCode == "ERROR_INVALID_EMAIL") AuthError.InvalidEmail else AuthError.WrongCredentials
     else -> AuthError.Unknown
+}
+
+internal fun Exception.toVerificationResult(): VerificationResult = when (this) {
+    is FirebaseNetworkException -> VerificationResult.Offline
+    is FirebaseTooManyRequestsException -> VerificationResult.TooManyRequests
+    else -> VerificationResult.Failed
+}
+
+/**
+ * [withPassword]: the user typed a password (else they picked a Google account). A Google sign-in is never
+ * reported as a wrong password: Firebase's documented error for "a different account" is
+ * ERROR_USER_MISMATCH, and the Auth emulator reports it as an invalid credential instead.
+ */
+internal fun Exception.toDeleteResult(withPassword: Boolean): DeleteAccountResult = when (this) {
+    is FirebaseNetworkException -> DeleteAccountResult.Offline
+    is FirebaseTooManyRequestsException -> DeleteAccountResult.TooManyRequests
+    is FirebaseAuthInvalidUserException ->
+        if (errorCode == "ERROR_USER_MISMATCH") DeleteAccountResult.WrongAccount else DeleteAccountResult.Failed
+    is FirebaseAuthInvalidCredentialsException ->
+        if (withPassword) DeleteAccountResult.WrongPassword else DeleteAccountResult.WrongAccount
+    else -> DeleteAccountResult.Failed
 }

@@ -55,8 +55,9 @@ fun CategoryChips(
     }
 }
 
+/** One single-choice pill. Also used by the map's Filters sheet; [enabled] = false dims it and ignores taps. */
 @Composable
-private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun CategoryChip(label: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val interaction = remember { MutableInteractionSource() }
     val scale = rememberPressScale(interaction)
@@ -72,7 +73,7 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
     Box(
         modifier = Modifier
             .minimumInteractiveComponentSize() // 48dp touch target around the 36dp pill
-            .graphicsLayer { scaleX = scale.value; scaleY = scale.value }
+            .graphicsLayer { scaleX = scale.value; scaleY = scale.value; alpha = if (enabled) 1f else DisabledAlpha }
             .clip(CircleShape)
             .drawBehind {
                 drawRect(container.value)
@@ -84,6 +85,7 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
             }
             .selectable(
                 selected = selected,
+                enabled = enabled,
                 interactionSource = interaction,
                 indication = ripple(),
                 role = Role.RadioButton,
@@ -95,3 +97,5 @@ private fun CategoryChip(label: String, selected: Boolean, onClick: () -> Unit) 
         Text(label, style = MaterialTheme.typography.labelLarge, color = content, maxLines = 1)
     }
 }
+
+private const val DisabledAlpha = 0.38f // Material's disabled-content opacity

@@ -81,3 +81,19 @@ private fun HelpPreview() = Themed { HelpScreen(remember { SnackbarHostState() }
 @Preview(name = "13 Sign-out dialog", widthDp = 360)
 @Composable
 private fun SignOutDialogPreview() = Themed { SignOutDialog({}, {}) }
+
+@Preview(name = "14 Delete: warning", widthDp = 360)
+@Composable
+private fun DeleteConfirmPreview() = Themed { DeleteAccountDialog(DeleteStep.Confirm, {}, {}, {}) }
+
+@Preview(name = "15 Delete: wrong password", widthDp = 360)
+@Composable
+private fun DeletePasswordPreview() = Themed { DeleteAccountDialog(DeleteStep.Password(R.string.delete_msg_wrong_password), {}, {}, {}) }
+
+@Preview(name = "16 Delete: working (Google), font 200%", widthDp = 360, fontScale = 2f)
+@Composable
+private fun DeleteWorkingPreview() = Themed { DeleteAccountDialog(DeleteStep.Working(withPassword = false), {}, {}, {}) }
+
+@Preview(name = "17 Delete: offline", widthDp = 360)
+@Composable
+private fun DeleteFailedPreview() = Themed { DeleteAccountDialog(DeleteStep.Failed(R.string.delete_msg_offline), {}, {}, {}) }

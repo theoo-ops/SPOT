@@ -48,7 +48,7 @@ class FirestoreSavedSpotsRepository(
     override val saved: Flow<List<SavedEntry>> = authState.flatMapLatest { state ->
         when (state) {
             is AuthState.SignedIn -> listen(state.uid)
-            AuthState.SignedOut -> flowOf(emptyList())
+            AuthState.SignedOut, is AuthState.Unverified -> flowOf(emptyList())
         }
     }.distinctUntilChanged()
 

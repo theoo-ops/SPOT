@@ -4,6 +4,7 @@ import com.example.spot.data.auth.AuthState
 import com.example.spot.data.auth.await
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
@@ -70,8 +71,27 @@ class UserDocuments(private val firestore: FirebaseFirestore, private val log: (
             .addOnFailureListener { log("Saving the name failed: ${it.javaClass.simpleName}") }
     }
 
+    /**
+     * Deletes users/{uid}/saved/... and users/{uid}, waiting for the server each time (only called online,
+     * from Delete account). Throws if anything fails or takes over 20 s, so the account is kept and the
+     * user can try again.
+     */
+    suspend fun deleteUserData(uid: String) {
+        // withTimeoutOrNull, not withTimeout: a timeout must be an ordinary failure, not a cancellation.
+        withTimeoutOrNull(DeleteTimeoutMs) {
+            val saved = document(uid).collection(Users.Saved).get(Source.SERVER).await()
+            saved.documents.chunked(MaxBatch).forEach { chunk ->
+                firestore.batch().apply { chunk.forEach { delete(it.reference) } }.commit().await()
+            }
+            document(uid).delete().await()
+            Unit // delete() gives a null result; Unit tells success apart from the timeout's null
+        } ?: throw IllegalStateException("Deleting the profile timed out")
+    }
+
     private companion object {
         const val EnsureTimeoutMs = 10_000L
+        const val DeleteTimeoutMs = 20_000L
+        const val MaxBatch = 400 // Firestore allows 500 writes per batch
     }
 }
 
@@ -85,7 +105,7 @@ class FirestoreProfileRepository(
     override val displayName: Flow<String> = authState.flatMapLatest { state ->
         when (state) {
             is AuthState.SignedIn -> users.observeDisplayName(state.uid)
-            AuthState.SignedOut -> flowOf(null)
+            AuthState.SignedOut, is AuthState.Unverified -> flowOf(null) // unverified: the rules refuse it anyway
         }
     }.map { it ?: ProfileName.Guest }.distinctUntilChanged()
 

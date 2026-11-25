@@ -8,6 +8,46 @@ import kotlinx.coroutines.flow.StateFlow
 sealed interface AuthState {
     data object SignedOut : AuthState
     data class SignedIn(val uid: String) : AuthState
+
+    /**
+     * Signed in with email and password, but the address isn't verified yet: the app stays behind the
+     * "Check your email" screen. [email] is shown there so the user knows which inbox to check.
+     */
+    data class Unverified(val uid: String, val email: String) : AuthState
+}
+
+/** "I've verified" and "Resend email" on the Check your email screen. */
+enum class VerificationResult {
+    /** Verified: the app opens. */
+    Verified,
+    NotYet,
+    EmailSent,
+    Offline,
+    TooManyRequests,
+    Failed,
+}
+
+/** How the current account proves who it is again before it can be deleted. */
+enum class SignInMethod { Password, Google }
+
+/** Firebase deletes an account only after a recent sign-in, so deleting starts by signing in again. */
+sealed interface Reauthentication {
+    data class Password(val password: String) : Reauthentication
+    /** [activityContext] must be an Activity, as for "Continue with Google". */
+    data class Google(val activityContext: Context) : Reauthentication
+}
+
+sealed interface DeleteAccountResult {
+    /** The account and its data are gone; the app is back at Sign In. */
+    data object Deleted : DeleteAccountResult
+    /** The Google sheet was closed: nothing was deleted, show nothing. */
+    data object Cancelled : DeleteAccountResult
+    data object WrongPassword : DeleteAccountResult
+    /** A different Google account was picked than the one signed in. */
+    data object WrongAccount : DeleteAccountResult
+    data object Offline : DeleteAccountResult
+    data object TooManyRequests : DeleteAccountResult
+    data object Failed : DeleteAccountResult
 }
 
 /** Why an email/password action failed, in terms the screens can explain. Never raw exception text. */
@@ -63,6 +103,21 @@ interface AuthRepository {
 
     /** Signs out of Firebase, then clears Credential Manager's state so the account chooser shows next time. */
     suspend fun signOut()
+
+    /** Checks with Firebase whether the email link was tapped; [Verified] switches [authState] to SignedIn. */
+    suspend fun refreshVerification(): VerificationResult
+
+    /** Sends the verification email again. */
+    suspend fun resendVerification(): VerificationResult
+
+    /** Which way the signed-in account can sign in again (password wins when it has both). Null when signed out. */
+    fun currentSignInMethod(): SignInMethod?
+
+    /**
+     * Signs in again with [reauthentication], then deletes users/{uid}, its saved spots and the account.
+     * Nothing is deleted unless the sign-in succeeds; offline, nothing is attempted.
+     */
+    suspend fun deleteAccount(reauthentication: Reauthentication): DeleteAccountResult
 }
 
 /** Previews, tests and the debug data set: always signed in, every action succeeds. */
@@ -80,6 +135,18 @@ class InMemoryAuthRepository(initial: AuthState = AuthState.SignedIn("debug-user
 
     override suspend fun signOut() {
         state.value = AuthState.SignedOut
+    }
+
+    override suspend fun refreshVerification(): VerificationResult {
+        signedIn()
+        return VerificationResult.Verified
+    }
+
+    override suspend fun resendVerification(): VerificationResult = VerificationResult.EmailSent
+    override fun currentSignInMethod(): SignInMethod? = if (state.value is AuthState.SignedOut) null else SignInMethod.Password
+    override suspend fun deleteAccount(reauthentication: Reauthentication): DeleteAccountResult {
+        state.value = AuthState.SignedOut
+        return DeleteAccountResult.Deleted
     }
 
     private fun signedIn(): AuthResult {

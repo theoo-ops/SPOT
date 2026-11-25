@@ -71,13 +71,14 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
+import com.example.spot.BuildConfig
 import com.example.spot.R
 import com.example.spot.location.LocationPermissions
 import com.example.spot.ui.motion.LocalAnimationsEnabled
 import kotlinx.coroutines.launch
 
-/** PLACEHOLDER: replace with your support address before release. */
-const val SupportEmail = "support@example.com"
+/** From SUPPORT_EMAIL in gradle.properties (see app/build.gradle.kts). */
+const val SupportEmail = BuildConfig.SUPPORT_EMAIL
 
 private val CardShape = RoundedCornerShape(16.dp)
 

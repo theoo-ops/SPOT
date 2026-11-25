@@ -81,6 +81,23 @@
     <string name="profile_sign_out_title">Sign out of SPOT?</string>
     <string name="profile_sign_out_body">Your saved spots stay in your account. Sign in again to see them.</string>
     <string name="profile_sign_out_confirm">Sign out</string>
+    <string name="profile_row_delete">Delete account</string>
+
+    <!-- Delete account -->
+    <string name="delete_title">Delete your account?</string>
+    <string name="delete_body">This permanently deletes your SPOT account, your profile and all your saved spots. You can’t undo this.</string>
+    <string name="delete_continue">Continue</string>
+    <string name="delete_password_title">Confirm it’s you</string>
+    <string name="delete_password_body">Enter your password to delete your account.</string>
+    <string name="delete_confirm">Delete account</string>
+    <string name="delete_working_title">Deleting your account</string>
+    <string name="delete_working_body">Deleting your account…</string>
+    <string name="delete_failed_title">Your account wasn’t deleted</string>
+    <string name="delete_close">Close</string>
+    <string name="delete_msg_wrong_password">That password isn’t right.</string>
+    <string name="delete_msg_wrong_account">That’s a different Google account. Choose the account you signed in with.</string>
+    <string name="delete_msg_offline">You’re offline. Connect to Wi-Fi or mobile data to delete your account.</string>
+    <string name="delete_msg_failed">Something went wrong, so nothing was deleted. Try again.</string>
 
     <!-- App Settings -->
     <string name="settings_title">App Settings</string>
@@ -169,6 +186,24 @@
     <string name="explore_banner_offline">You’re offline. The map may not load.</string>
     <string name="explore_empty_title">No %1$s spots on the map yet</string>
     <string name="explore_empty_body">Try another category, or show every spot.</string>
+    <string name="explore_empty_filtered_title">No spots match your filters</string>
+    <string name="explore_empty_filtered_body">Try a lower rating or a longer distance.</string>
+    <string name="explore_clear_filters">Clear filters</string>
+    <!-- Explore Map filters sheet -->
+    <string name="explore_filters_title">Filters</string>
+    <string name="explore_filters_reset">Reset</string>
+    <string name="explore_filters_any">Any</string>
+    <string name="explore_filters_rating">Minimum rating</string>
+    <string name="explore_filters_rating_value">%1$s+</string>
+    <string name="explore_filters_include_new">Include new spots with no ratings yet</string>
+    <string name="explore_filters_distance">Distance</string>
+    <string name="explore_filters_distance_value">Within %1$s</string>
+    <string name="explore_filters_distance_off">Turn on precise location to filter by distance.</string>
+    <string name="explore_filters_show_none">No spots match</string>
+    <plurals name="explore_filters_show">
+        <item quantity="one">Show %d spot</item>
+        <item quantity="other">Show %d spots</item>
+    </plurals>
     <string name="rating_new">New</string>
 
     <!-- Sign in, Sign up, Forgot password -->
@@ -218,6 +253,17 @@
     <string name="auth_msg_google_play_services">Google sign-in needs Google Play services. Update it from the Play Store, or use email and password.</string>
     <string name="auth_msg_google_interrupted">Google sign-in was interrupted.</string>
     <string name="auth_msg_google_failed">Google sign-in didn’t work.</string>
+    <!-- Check your email -->
+    <string name="verify_title">Check your email</string>
+    <string name="verify_subtitle">Verify your email to start using SPOT.</string>
+    <string name="verify_body">We sent a link to this address. Tap it, then come back here. Check your spam folder if you don’t see it.</string>
+    <string name="verify_check">I’ve verified my email</string>
+    <string name="verify_checking">Checking…</string>
+    <string name="verify_resend">Resend email</string>
+    <string name="verify_resend_in">Resend email in %1$d s</string>
+    <string name="verify_use_another">Use a different account</string>
+    <string name="verify_msg_not_yet">Your email isn’t verified yet. Tap the link in the email first.</string>
+    <string name="verify_msg_sent">We sent a new link. Only the newest link works.</string>
 
     <!-- Content descriptions -->
     <string name="cd_profile">Profile</string>
@@ -225,6 +271,10 @@
     <string name="cd_back">Back</string>
     <string name="cd_clear_search">Clear search</string>
     <string name="cd_filters">Filters</string>
+    <plurals name="cd_filters_on">
+        <item quantity="one">Filters, %d on</item>
+        <item quantity="other">Filters, %d on</item>
+    </plurals>
     <string name="cd_dismiss">Dismiss</string>
     <string name="cd_locate">Center on my location</string>
     <string name="cd_locating">Finding your location</string>

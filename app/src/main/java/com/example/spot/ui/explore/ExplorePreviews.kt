@@ -76,8 +76,49 @@ private fun BannersLargePreview() = SpotTheme {
 @Composable
 private fun EmptyAndLocatePreview() = OnMap {
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        EmptyMapMessage("Bakery", onShowAll = {})
+        EmptyMapMessage("No Bakery spots on the map yet", "Try another category, or show every spot.", "Show all spots", onAction = {})
         LocateButton(isLocating = false, onClick = {})
         LocateButton(isLocating = true, onClick = {})
     }
+}
+
+// ---------- Filters sheet (break-ui) ----------
+
+@Composable
+private fun Filters(filters: MapFilters, distance: Boolean = true, count: Int = 5) = SpotTheme {
+    Column(Modifier.background(MaterialTheme.colorScheme.surfaceContainerLow)) {
+        FiltersContent(filters, distance, count, {}, {}, {}, {}, {})
+    }
+}
+
+@Preview(name = "Filters: defaults", widthDp = 360)
+@Composable
+private fun FiltersDefaultPreview() = Filters(MapFilters(), count = 8)
+
+@Preview(name = "Filters: 4.5+, no new spots, within 500 m, 1 match", widthDp = 360)
+@Composable
+private fun FiltersActivePreview() = Filters(MapFilters(4.5, includeUnrated = false, maxDistanceMeters = 500), count = 1)
+
+@Preview(name = "Filters: no precise location, 0 matches", widthDp = 360)
+@Composable
+private fun FiltersNoLocationPreview() = Filters(MapFilters(4.0), distance = false, count = 0)
+
+@Preview(name = "Filters: font 200%", widthDp = 360, heightDp = 1400, fontScale = 2f)
+@Composable
+private fun FiltersLargeFontPreview() = Filters(MapFilters(3.5, maxDistanceMeters = 2_000), count = 1_000)
+
+@Preview(name = "Filters: small phone 320dp", widthDp = 320)
+@Composable
+private fun FiltersSmallPreview() = Filters(MapFilters(4.0, maxDistanceMeters = 1_000), count = 12)
+
+@Preview(name = "Top bar: 2 filters on")
+@Composable
+private fun TopBarFiltersPreview() = SpotTheme {
+    Box(Modifier.background(MaterialTheme.colorScheme.background)) { ExploreTopBar(onBack = {}, onFilter = {}, activeFilters = 2) }
+}
+
+@Preview(name = "Empty: filters hide everything")
+@Composable
+private fun EmptyFilteredPreview() = OnMap {
+    EmptyMapMessage("No spots match your filters", "Try a lower rating or a longer distance.", "Clear filters", onAction = {})
 }
