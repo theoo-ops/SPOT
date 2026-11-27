@@ -10,8 +10,10 @@ import com.example.spot.data.FoodSpotRepository
 import com.example.spot.data.model.FoodSpot
 import com.example.spot.di.AppGraph
 import com.example.spot.location.Distance
-import com.example.spot.location.UserLocationProvider
-import com.example.spot.location.distanceOrigin
+import com.example.spot.location.ReferencePoint
+import com.example.spot.location.isPin
+import com.example.spot.location.origin
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -55,7 +57,7 @@ data class HomeUiState(
 
 class HomeViewModel(
     repository: FoodSpotRepository,
-    locationProvider: UserLocationProvider,
+    referencePoints: Flow<ReferencePoint>,
     private val clock: () -> LocalTime = { LocalTime.now() },
 ) : ViewModel() {
 
@@ -63,10 +65,10 @@ class HomeViewModel(
 
     val uiState: StateFlow<HomeUiState> = combine(
         repository.observeSpots(),
-        locationProvider.state,
+        referencePoints,
         selectedCategory,
-    ) { spots, location, selected ->
-        val origin = location.distanceOrigin // null unless precise + available: hide distances
+    ) { spots, reference, selected ->
+        val origin = reference.origin // the pin, else a precise live fix; null: hide distances
         val filtered = spots.filter { selected == null || it.category == selected }
         HomeUiState(
             isLoading = false,
@@ -78,7 +80,7 @@ class HomeViewModel(
                 filtered
                     .map { it to Distance.meters(origin, it.location) }
                     .sortedBy { (_, meters) -> meters }
-                    .map { (spot, meters) -> spot.toItem(Distance.format(meters)) }
+                    .map { (spot, meters) -> spot.toItem(Distance.format(meters, fromPin = reference.isPin)) }
             },
         )
     }.stateIn(
@@ -94,7 +96,7 @@ class HomeViewModel(
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { HomeViewModel(AppGraph.foodSpotRepository, AppGraph.userLocationProvider) }
+            initializer { HomeViewModel(AppGraph.foodSpotRepository, AppGraph.referencePoints.state) }
         }
     }
 }

@@ -11,6 +11,10 @@ import com.example.spot.data.auth.InMemoryAuthRepository
 import com.example.spot.data.fake.DebugData
 import com.example.spot.data.fake.FakeFoodSpotRepository
 import com.example.spot.data.fake.SeedFoodSpots
+import com.example.spot.data.pin.DataStorePinRepository
+import com.example.spot.data.pin.InMemoryPinRepository
+import com.example.spot.data.pin.PinRepository
+import com.example.spot.data.pin.pinDataStore
 import com.example.spot.data.profile.FirestoreProfileRepository
 import com.example.spot.data.profile.InMemoryProfileRepository
 import com.example.spot.data.profile.ProfileRepository
@@ -23,13 +27,20 @@ import com.example.spot.data.saved.savedSpotsDataStore
 import com.example.spot.data.remote.FirestoreFoodSpotRepository
 import com.example.spot.data.remote.createAuth
 import com.example.spot.data.remote.createFirestore
+import com.example.spot.data.auth.AuthState
 import com.example.spot.location.FusedUserLocationProvider
+import com.example.spot.location.ReferencePoints
 import com.example.spot.location.UserLocationProvider
 import com.example.spot.network.ConnectivityNetworkMonitor
 import com.example.spot.network.NetworkMonitor
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 
 /** Hand-rolled dependency container, initialised once in SpotApplication. */
 object AppGraph {
@@ -67,6 +78,24 @@ object AppGraph {
     }
     val networkMonitor: NetworkMonitor by lazy { ConnectivityNetworkMonitor(appContext, appScope) }
     val userLocationProvider: UserLocationProvider by lazy { FusedUserLocationProvider(appContext, appScope) }
+
+    /** "My pin": on this phone only, for the signed-in account; cleared when that account signs out. */
+    val pinRepository: PinRepository by lazy {
+        if (DebugData.Enabled) InMemoryPinRepository()
+        else DataStorePinRepository(appContext.pinDataStore, authRepository.authState).also { pins ->
+            appScope.launch {
+                authRepository.authState
+                    .map { it is AuthState.SignedIn }
+                    .distinctUntilChanged()
+                    .drop(1) // only real changes, not the state at start
+                    .filter { signedIn -> !signedIn }
+                    .collect { pins.clear() } // sign-out and Delete account
+            }
+        }
+    }
+
+    /** Where every screen measures distances from: the pin if there is one, else a precise live fix. */
+    val referencePoints: ReferencePoints by lazy { ReferencePoints(pinRepository, userLocationProvider, appScope) }
 
     /** The signed-in user's users/{uid} document. */
     val profileRepository: ProfileRepository by lazy {

@@ -145,7 +145,7 @@ internal fun DetailsBody(spot: SpotDetails, modifier: Modifier = Modifier) {
             modifier = Modifier.semantics { heading() },
         )
         Spacer(Modifier.height(8.dp))
-        MetaRow(spot.rating, spot.reviewCount, spot.distanceMeters)
+        MetaRow(spot.rating, spot.reviewCount, spot.distanceMeters, spot.distanceFromPin)
         spot.category?.let {
             Spacer(Modifier.height(16.dp))
             CategoryChip(it)
@@ -161,12 +161,12 @@ internal fun DetailsBody(spot: SpotDetails, modifier: Modifier = Modifier) {
 /** ★ 4.6 (120 reviews) · 📍 200 m. Wraps at large font sizes; read as one phrase. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MetaRow(rating: Double?, reviewCount: Int?, distanceMeters: Double?) {
+private fun MetaRow(rating: Double?, reviewCount: Int?, distanceMeters: Double?, fromPin: Boolean = false) {
     val ratingText = rating?.let { String.format(Locale.US, "%.1f", it) }
     val spoken = listOfNotNull(
         ratingText?.let { stringResource(R.string.details_cd_rating, it) } ?: stringResource(R.string.details_cd_unrated),
         reviewCount?.let { pluralStringResource(R.plurals.details_reviews_spoken, it, it) },
-        distanceMeters?.let { Distance.format(it) },
+        distanceMeters?.let { Distance.format(it, fromPin) },
     ).joinToString(", ")
     FlowRow(
         modifier = Modifier.clearAndSetSemantics { contentDescription = spoken },
@@ -194,7 +194,7 @@ private fun MetaRow(rating: Double?, reviewCount: Int?, distanceMeters: Double?)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(painterResource(R.drawable.ic_place), contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(Distance.formatShort(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
+                Text(if (fromPin) Distance.format(it, fromPin = true) else Distance.formatShort(it), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurface)
             }
         }
     }

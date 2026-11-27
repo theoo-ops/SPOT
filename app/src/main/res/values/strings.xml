@@ -206,6 +206,48 @@
     </plurals>
     <string name="rating_new">New</string>
 
+    <!-- My pin (Explore Map) -->
+    <string name="pin_title">My pin</string>
+    <string name="pin_cd_button">Pin my location</string>
+    <string name="pin_cd_locating">Finding your location for the pin</string>
+    <string name="pin_cd_close">Close pin card</string>
+    <string name="pin_placed">Placed %1$s</string>
+    <string name="pin_placed_just_now">just now</string>
+    <plurals name="pin_placed_minutes">
+        <item quantity="one">%d minute ago</item>
+        <item quantity="other">%d minutes ago</item>
+    </plurals>
+    <plurals name="pin_placed_hours">
+        <item quantity="one">%d hour ago</item>
+        <item quantity="other">%d hours ago</item>
+    </plurals>
+    <plurals name="pin_placed_days">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <plurals name="pin_placed_announcement">
+        <item quantity="one">Pin placed, accuracy %d meter</item>
+        <item quantity="other">Pin placed, accuracy %d meters</item>
+    </plurals>
+    <string name="pin_placed_announcement_manual">Pin placed</string>
+    <string name="pin_low_accuracy">Accuracy is low (%1$s). Drag the pin to adjust, or try outside.</string>
+    <string name="pin_nearby">At %1$s</string>
+    <string name="pin_copy">Copy coordinates</string>
+    <string name="pin_share">Share</string>
+    <string name="pin_share_title">Share my pin</string>
+    <string name="pin_move_here">Move pin to my current location</string>
+    <string name="pin_move_here_locating">Finding your location…</string>
+    <string name="pin_remove">Remove pin</string>
+    <string name="pin_msg_removed">Pin removed</string>
+    <string name="pin_msg_copied">Coordinates copied</string>
+    <string name="pin_msg_needs_precise">An exact pin needs precise location. Allow it, or long-press the map to place the pin yourself.</string>
+    <string name="pin_action_allow_precise">Allow precise</string>
+    <string name="pin_msg_denied">Location is off for SPOT. Long-press the map to place the pin yourself.</string>
+    <string name="pin_action_settings">Settings</string>
+    <string name="pin_msg_services_off">Your phone’s location is off. Turn it on, or long-press the map to place the pin yourself.</string>
+    <string name="pin_msg_no_fix">Couldn’t get your location. Try again, or long-press the map to place the pin yourself.</string>
+    <string name="pin_tip">Tip: long-press the map to drop a pin anywhere</string>
+
     <!-- Sign in, Sign up, Forgot password -->
     <string name="auth_sign_in_title">Welcome back</string>
     <string name="auth_sign_in_subtitle">Sign in to see your saved food spots.</string>
