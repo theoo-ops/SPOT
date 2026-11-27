@@ -1,0 +1,16 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Spot photos live in the "establishments/" folder of the bucket.
+    // Anyone may view them; nobody may upload, replace or delete from the app
+    // (you upload in the Firebase console, which is not limited by these rules).
+    match /establishments/{allPaths=**} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // Every other file matches nothing above, so it is denied.
+  }
+}

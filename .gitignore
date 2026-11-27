@@ -12,4 +12,51 @@
 /captures
 .externalNativeBuild
 .cxx
-local.properties
+
+# Firebase: service-account keys are passwords to your whole project. Never commit them.
+*-firebase-adminsdk-*.json
+serviceAccountKey*.json
+firebase/seed/node_modules/
+firebase-debug.log
+firestore-debug.log
+
+# Kotlin compiler session files (created by Gradle)
+.kotlin/
+
+# Release signing keys: whoever has these can publish updates as you. Back them up somewhere safe instead.
+*.jks
+*.keystore
+keystore.properties
+
+# Other Firebase emulator logs
+ui-debug.log
+database-debug.log
+pubsub-debug.log
+
+# Android Studio settings that differ per computer
+/.idea/deviceManager.xml
+/.idea/deploymentTargetSelector.xml
+
+# Old copy of the project with its own git history (not part of this repository)
+/SPOT/
+
+# Built apps: rebuild them from the code instead (Build > Generate Signed App Bundle / APK puts them in app/release)
+*.apk
+*.aab
+/app/release/
+
+# Android Studio: heap dumps from the profiler, and more per-computer settings
+*.hprof
+/.idea/appInsightsSettings.xml
+/.idea/migrations.xml
+/.idea/studiobot.xml
+
+# Firebase CLI and Node.js leftovers
+.firebase/
+firebase-export-*/
+npm-debug.log*
+storage-debug.log
+
+# Secrets kept in a file (never commit API keys or passwords)
+.env
+.env.*

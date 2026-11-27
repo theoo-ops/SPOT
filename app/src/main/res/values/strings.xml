@@ -7,5 +7,318 @@
     <string name="tab_profile">Profile</string>
     <string name="splash_tagline">Searching Places,\nOptions, and Tastes</string>
     <string name="splash_content_description">SPOT. Searching Places, Options, and Tastes</string>
-    <string name="placeholder_note">This screen is a placeholder. The real design comes in a later step.</string>
+
+    <!-- Home -->
+    <string name="greeting_morning">Good morning!</string>
+    <string name="greeting_afternoon">Good afternoon!</string>
+    <string name="greeting_evening">Good evening!</string>
+    <string name="home_subtitle">Find your next food spot.</string>
+    <string name="home_search_hint">Search food spots…</string>
+    <string name="home_search_open">open search</string>
+    <string name="home_chip_all">All</string>
+    <string name="home_view_map">View Map</string>
+    <string name="home_nearby_title">Nearby Food Spots</string>
+    <string name="home_see_all">See all</string>
+    <string name="home_loading">Loading nearby food spots</string>
+    <string name="home_empty_title">No %1$s spots nearby yet</string>
+    <string name="home_empty_body">Try another category, or see every spot near you.</string>
+    <string name="home_empty_action">Show all spots</string>
+    <string name="home_empty_title_all">No food spots nearby yet</string>
+    <string name="home_empty_body_all">Check back soon. New spots are on the way.</string>
+
+    <!-- Search (Explore tab) -->
+    <string name="search_field_placeholder">Search restaurants…</string>
+    <string name="search_field_label">Search restaurants</string>
+    <string name="search_empty_title">No spots match “%1$s”</string>
+    <string name="search_empty_body">Check the spelling, or try a shorter word.</string>
+    <string name="search_empty_action">Clear search</string>
+    <string name="search_no_results">No results</string>
+    <plurals name="search_results_count">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
+
+    <!-- Saved Places (Saved tab) -->
+    <string name="saved_title">Saved Places</string>
+    <string name="saved_loading">Loading your saved spots</string>
+    <string name="saved_save_more">Save more food spots for later!</string>
+    <string name="saved_empty_title">No saved spots yet</string>
+    <string name="saved_empty_body">Tap the heart on any spot to save it here.</string>
+    <string name="saved_empty_action">Explore food spots</string>
+    <string name="saved_removed">Removed from saved</string>
+    <string name="saved_undo">Undo</string>
+    <string name="saved_cd_remove">Remove %1$s from saved</string>
+    <string name="saved_cd_save">Save %1$s</string>
+    <string name="saved_cd_unsave">Remove %1$s from saved</string>
+    <plurals name="saved_count">
+        <item quantity="one">%d saved spot</item>
+        <item quantity="other">%d saved spots</item>
+    </plurals>
+
+    <!-- Profile (Profile tab) -->
+    <string name="profile_title">Profile</string>
+    <string name="profile_settings">App settings</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_row_saved">My Saved Places</string>
+    <string name="profile_row_settings">App Settings</string>
+    <string name="profile_row_about">About SPOT</string>
+    <string name="profile_row_help">Help &amp; Support</string>
+    <plurals name="profile_stat_favorites">
+        <item quantity="one">Favorite</item>
+        <item quantity="other">Favorites</item>
+    </plurals>
+    <plurals name="profile_stat_favorites_spoken">
+        <item quantity="one">%d favorite</item>
+        <item quantity="other">%d favorites</item>
+    </plurals>
+    <string name="profile_sheet_title">Edit your name</string>
+    <string name="profile_sheet_body">Shown on your profile. Leave it empty to show as Guest.</string>
+    <string name="profile_sheet_label">Name</string>
+    <string name="profile_sheet_counter">%1$d/%2$d</string>
+    <string name="profile_sheet_save">Save</string>
+    <string name="profile_sheet_cancel">Cancel</string>
+    <string name="profile_row_sign_out">Sign out</string>
+    <string name="profile_sign_out_title">Sign out of SPOT?</string>
+    <string name="profile_sign_out_body">Your saved spots stay in your account. Sign in again to see them.</string>
+    <string name="profile_sign_out_confirm">Sign out</string>
+    <string name="profile_row_delete">Delete account</string>
+
+    <!-- Delete account -->
+    <string name="delete_title">Delete your account?</string>
+    <string name="delete_body">This permanently deletes your SPOT account, your profile and all your saved spots. You can’t undo this.</string>
+    <string name="delete_continue">Continue</string>
+    <string name="delete_password_title">Confirm it’s you</string>
+    <string name="delete_password_body">Enter your password to delete your account.</string>
+    <string name="delete_confirm">Delete account</string>
+    <string name="delete_working_title">Deleting your account</string>
+    <string name="delete_working_body">Deleting your account…</string>
+    <string name="delete_failed_title">Your account wasn’t deleted</string>
+    <string name="delete_close">Close</string>
+    <string name="delete_msg_wrong_password">That password isn’t right.</string>
+    <string name="delete_msg_wrong_account">That’s a different Google account. Choose the account you signed in with.</string>
+    <string name="delete_msg_offline">You’re offline. Connect to Wi-Fi or mobile data to delete your account.</string>
+    <string name="delete_msg_failed">Something went wrong, so nothing was deleted. Try again.</string>
+
+    <!-- App Settings -->
+    <string name="settings_title">App Settings</string>
+    <string name="settings_location_heading">Location</string>
+    <string name="settings_location_precise">Precise location on</string>
+    <string name="settings_location_precise_detail">SPOT shows how far each food spot is from you.</string>
+    <string name="settings_location_approximate">Approximate location on</string>
+    <string name="settings_location_approximate_detail">Distances are hidden because approximate location can be off by a kilometer. Turn on precise location to see them.</string>
+    <string name="settings_location_off">Location off</string>
+    <string name="settings_location_off_detail">SPOT can’t see where you are, so distances are hidden and the map starts at Golden Country Homes.</string>
+    <string name="settings_open_system">Open system settings</string>
+    <string name="settings_version">Version %1$s</string>
+
+    <!-- About -->
+    <string name="about_title">About SPOT</string>
+    <string name="about_tagline">Searching Places, Options, and Tastes</string>
+    <string name="about_body">SPOT helps you find, compare, and save food spots around Golden Country Homes and BatStateU Alangilan. Your saved spots are kept in your account, so they follow you to any phone.</string>
+
+    <!-- Help & Support -->
+    <string name="help_title">Help &amp; Support</string>
+    <string name="help_q_save">How do I save a spot?</string>
+    <string name="help_a_save">Open a spot and tap the heart. It appears in the Saved tab, newest first. To remove it, tap the trash icon there, and tap Undo if you change your mind.</string>
+    <string name="help_q_distance">Why don’t I see distances?</string>
+    <string name="help_a_distance">SPOT shows distances only when it knows your precise location. If location is off or set to approximate, it hides them instead of showing wrong numbers. Check App Settings to turn on precise location.</string>
+    <string name="help_q_directions">How do directions work?</string>
+    <string name="help_a_directions">Tap Get Directions on a spot’s page. SPOT opens your maps app with the route from where you are. SPOT itself doesn’t give turn-by-turn directions.</string>
+    <string name="help_q_missing">Why is a spot missing?</string>
+    <string name="help_a_missing">SPOT lists spots around Golden Country Homes and BatStateU Alangilan. A spot may be new, closed, or outside the area. A category chip or a search can also hide it: tap All and clear the search. A saved spot that’s no longer listed drops off your Saved list.</string>
+    <string name="help_contact_body">Still stuck? Send us a message and we’ll get back to you.</string>
+    <string name="help_contact">Contact support</string>
+    <string name="help_email_subject">SPOT support (version %1$s)</string>
+    <string name="help_no_email_app">No email app found. Email us at %1$s.</string>
+    <string name="help_expanded">Expanded</string>
+    <string name="help_collapsed">Collapsed</string>
+
+    <!-- Details -->
+    <string name="details_hours">Operating Hours</string>
+    <string name="details_location">Location</string>
+    <plurals name="details_reviews">
+        <item quantity="one">(%d review)</item>
+        <item quantity="other">(%d reviews)</item>
+    </plurals>
+    <plurals name="details_reviews_spoken">
+        <item quantity="one">%d review</item>
+        <item quantity="other">%d reviews</item>
+    </plurals>
+    <string name="details_cd_rating">Rated %1$s out of 5</string>
+    <string name="details_cd_unrated">New, no ratings yet</string>
+    <string name="details_directions">Get Directions</string>
+    <string name="details_view_photos">View Photos</string>
+    <string name="details_no_maps_app">No maps app found.</string>
+    <string name="details_cd_photo">Photo of %1$s</string>
+    <string name="details_close_photo">Close photo</string>
+    <string name="details_loading">Loading spot details</string>
+    <string name="details_not_found_title">This spot isn’t available</string>
+    <string name="details_not_found_body">It may have been removed, or the link is out of date.</string>
+    <string name="details_go_back">Go back</string>
+
+    <!-- Network and loading states (Home, Search, Explore Map) -->
+    <string name="connectivity_banner_offline">You’re offline. Showing saved spots.</string>
+    <string name="connectivity_banner_cant_refresh">Can’t refresh right now. Showing saved spots.</string>
+    <string name="connectivity_offline_title">You’re offline</string>
+    <string name="connectivity_offline_body">Connect to Wi-Fi or mobile data to load food spots.</string>
+    <string name="connectivity_cant_reach_title">Can’t reach SPOT</string>
+    <string name="connectivity_timeout_title">The connection timed out</string>
+    <string name="connectivity_check_connection_body">Check your connection, then try again.</string>
+    <string name="connectivity_no_access_title">Food spots aren’t available</string>
+    <string name="connectivity_no_access_body">SPOT can’t open its list of food spots right now. Try again later.</string>
+    <string name="connectivity_unknown_title">Something went wrong</string>
+    <string name="connectivity_unknown_body">Food spots didn’t load. Try again.</string>
+    <string name="connectivity_empty_title">No food spots yet</string>
+    <string name="connectivity_empty_body">New places are on the way. Check back soon.</string>
+    <string name="connectivity_try_again">Try again</string>
+
+    <!-- Explore Map -->
+    <string name="explore_title">Explore Map</string>
+    <string name="explore_map_description">Map of nearby food spots</string>
+    <string name="explore_callout_open">open details</string>
+    <string name="explore_banner_denied">Location is off for SPOT. Turn it on to see spots near you.</string>
+    <string name="explore_banner_turn_on_location">Turn on location</string>
+    <string name="explore_banner_open_settings">Open settings</string>
+    <string name="explore_banner_services_off">Your phone’s location is off.</string>
+    <string name="explore_banner_turn_on">Turn on</string>
+    <string name="explore_banner_approximate">Using approximate location, so distances are hidden.</string>
+    <string name="explore_banner_use_precise">Use precise</string>
+    <string name="explore_banner_offline">You’re offline. The map may not load.</string>
+    <string name="explore_empty_title">No %1$s spots on the map yet</string>
+    <string name="explore_empty_body">Try another category, or show every spot.</string>
+    <string name="explore_empty_filtered_title">No spots match your filters</string>
+    <string name="explore_empty_filtered_body">Try a lower rating or a longer distance.</string>
+    <string name="explore_clear_filters">Clear filters</string>
+    <!-- Explore Map filters sheet -->
+    <string name="explore_filters_title">Filters</string>
+    <string name="explore_filters_reset">Reset</string>
+    <string name="explore_filters_any">Any</string>
+    <string name="explore_filters_rating">Minimum rating</string>
+    <string name="explore_filters_rating_value">%1$s+</string>
+    <string name="explore_filters_include_new">Include new spots with no ratings yet</string>
+    <string name="explore_filters_distance">Distance</string>
+    <string name="explore_filters_distance_value">Within %1$s</string>
+    <string name="explore_filters_distance_off">Turn on precise location to filter by distance.</string>
+    <string name="explore_filters_show_none">No spots match</string>
+    <plurals name="explore_filters_show">
+        <item quantity="one">Show %d spot</item>
+        <item quantity="other">Show %d spots</item>
+    </plurals>
+    <string name="rating_new">New</string>
+
+    <!-- My pin (Explore Map) -->
+    <string name="pin_title">My pin</string>
+    <string name="pin_cd_button">Pin my location</string>
+    <string name="pin_cd_locating">Finding your location for the pin</string>
+    <string name="pin_cd_close">Close pin card</string>
+    <string name="pin_placed">Placed %1$s</string>
+    <string name="pin_placed_just_now">just now</string>
+    <plurals name="pin_placed_minutes">
+        <item quantity="one">%d minute ago</item>
+        <item quantity="other">%d minutes ago</item>
+    </plurals>
+    <plurals name="pin_placed_hours">
+        <item quantity="one">%d hour ago</item>
+        <item quantity="other">%d hours ago</item>
+    </plurals>
+    <plurals name="pin_placed_days">
+        <item quantity="one">%d day ago</item>
+        <item quantity="other">%d days ago</item>
+    </plurals>
+    <plurals name="pin_placed_announcement">
+        <item quantity="one">Pin placed, accuracy %d meter</item>
+        <item quantity="other">Pin placed, accuracy %d meters</item>
+    </plurals>
+    <string name="pin_placed_announcement_manual">Pin placed</string>
+    <string name="pin_low_accuracy">Accuracy is low (%1$s). Drag the pin to adjust, or try outside.</string>
+    <string name="pin_nearby">At %1$s</string>
+    <string name="pin_copy">Copy coordinates</string>
+    <string name="pin_share">Share</string>
+    <string name="pin_share_title">Share my pin</string>
+    <string name="pin_move_here">Move pin to my current location</string>
+    <string name="pin_move_here_locating">Finding your location…</string>
+    <string name="pin_remove">Remove pin</string>
+    <string name="pin_msg_removed">Pin removed</string>
+    <string name="pin_msg_copied">Coordinates copied</string>
+    <string name="pin_msg_needs_precise">An exact pin needs precise location. Allow it, or long-press the map to place the pin yourself.</string>
+    <string name="pin_action_allow_precise">Allow precise</string>
+    <string name="pin_msg_denied">Location is off for SPOT. Long-press the map to place the pin yourself.</string>
+    <string name="pin_action_settings">Settings</string>
+    <string name="pin_msg_services_off">Your phone’s location is off. Turn it on, or long-press the map to place the pin yourself.</string>
+    <string name="pin_msg_no_fix">Couldn’t get your location. Try again, or long-press the map to place the pin yourself.</string>
+    <string name="pin_tip">Tip: long-press the map to drop a pin anywhere</string>
+
+    <!-- Sign in, Sign up, Forgot password -->
+    <string name="auth_sign_in_title">Welcome back</string>
+    <string name="auth_sign_in_subtitle">Sign in to see your saved food spots.</string>
+    <string name="auth_sign_up_title">Create your account</string>
+    <string name="auth_sign_up_subtitle">Save food spots and find them on any phone.</string>
+    <string name="auth_forgot_title">Reset your password</string>
+    <string name="auth_forgot_subtitle">Enter your account’s email and we’ll send you a link to set a new password.</string>
+    <string name="auth_name">Name</string>
+    <string name="auth_email">Email</string>
+    <string name="auth_password">Password</string>
+    <string name="auth_password_hint">At least 6 characters</string>
+    <string name="auth_show_password">Show password</string>
+    <string name="auth_hide_password">Hide password</string>
+    <string name="auth_forgot_link">Forgot password?</string>
+    <string name="auth_sign_in">Sign in</string>
+    <string name="auth_create_account">Create account</string>
+    <string name="auth_send_link">Send reset link</string>
+    <string name="auth_back_to_sign_in">Back to sign in</string>
+    <string name="auth_or">or</string>
+    <string name="auth_continue_with_google">Continue with Google</string>
+    <string name="auth_no_account">New to SPOT?</string>
+    <string name="auth_go_sign_up">Create an account</string>
+    <string name="auth_have_account">Already have an account?</string>
+    <string name="auth_go_sign_in">Sign in</string>
+    <string name="auth_progress_signing_in">Signing in…</string>
+    <string name="auth_progress_creating">Creating your account…</string>
+    <string name="auth_progress_sending">Sending…</string>
+    <string name="auth_try_again">Try again</string>
+    <!-- Field errors -->
+    <string name="auth_error_name_empty">Enter your name.</string>
+    <string name="auth_error_email_empty">Enter your email.</string>
+    <string name="auth_error_email_invalid">Enter a valid email, like name@example.com.</string>
+    <string name="auth_error_password_empty">Enter your password.</string>
+    <string name="auth_error_password_short">Use at least 6 characters.</string>
+    <!-- Messages -->
+    <string name="auth_msg_wrong_credentials">That email and password don’t match. Try again, or reset your password.</string>
+    <string name="auth_msg_email_in_use">This email already has an account. Sign in instead.</string>
+    <string name="auth_msg_user_disabled">This account is turned off. Contact support for help.</string>
+    <string name="auth_msg_too_many">Too many tries. Wait a few minutes, then try again.</string>
+    <string name="auth_msg_offline">You’re offline. Connect to Wi-Fi or mobile data, then try again.</string>
+    <string name="auth_msg_unknown">Something went wrong. Try again.</string>
+    <string name="auth_msg_reset_sent">If an account uses that email, we sent a link to reset your password. Check your inbox and spam folder.</string>
+    <string name="auth_msg_google_no_account">Add a Google account to this phone, or use email and password.</string>
+    <string name="auth_msg_google_collision">This email already has an account. Sign in with your password instead.</string>
+    <string name="auth_msg_google_play_services">Google sign-in needs Google Play services. Update it from the Play Store, or use email and password.</string>
+    <string name="auth_msg_google_interrupted">Google sign-in was interrupted.</string>
+    <string name="auth_msg_google_failed">Google sign-in didn’t work.</string>
+    <!-- Check your email -->
+    <string name="verify_title">Check your email</string>
+    <string name="verify_subtitle">Verify your email to start using SPOT.</string>
+    <string name="verify_body">We sent a link to this address. Tap it, then come back here. Check your spam folder if you don’t see it.</string>
+    <string name="verify_check">I’ve verified my email</string>
+    <string name="verify_checking">Checking…</string>
+    <string name="verify_resend">Resend email</string>
+    <string name="verify_resend_in">Resend email in %1$d s</string>
+    <string name="verify_use_another">Use a different account</string>
+    <string name="verify_msg_not_yet">Your email isn’t verified yet. Tap the link in the email first.</string>
+    <string name="verify_msg_sent">We sent a new link. Only the newest link works.</string>
+
+    <!-- Content descriptions -->
+    <string name="cd_profile">Profile</string>
+    <string name="cd_rating">Rating</string>
+    <string name="cd_back">Back</string>
+    <string name="cd_clear_search">Clear search</string>
+    <string name="cd_filters">Filters</string>
+    <plurals name="cd_filters_on">
+        <item quantity="one">Filters, %d on</item>
+        <item quantity="other">Filters, %d on</item>
+    </plurals>
+    <string name="cd_dismiss">Dismiss</string>
+    <string name="cd_locate">Center on my location</string>
+    <string name="cd_locating">Finding your location</string>
+    <string name="cd_your_location">Your location</string>
 </resources>

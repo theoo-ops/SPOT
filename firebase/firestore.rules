@@ -1,0 +1,51 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Food spots: anyone may read them. Nobody may write from the app; you edit them in the
+    // Firebase console, which is not limited by these rules.
+    match /establishments/{establishmentId} {
+      allow read: if true;
+      allow write: if false;
+    }
+
+    // The signed-in owner, with a verified email. Google accounts are always verified; email/password
+    // accounts must tap the link first (the app shows "Check your email" until then).
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId
+        && request.auth.token.email_verified == true;
+    }
+
+    // Names are 1 to 30 VISIBLE characters; the app enforces that. Rules count UTF-16 units instead
+    // (an emoji is 2, a family emoji 8), so they allow up to 120, which any 30-character name fits.
+    function validName(name) {
+      return name is string && name.size() >= 1 && name.size() <= 120;
+    }
+
+    // users/{uid}: the profile. Only its owner can read or write it, whatever the sign-in method
+    // (email/password or Google): both give the same request.auth.uid.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt'])
+        && validName(request.resource.data.displayName)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+        && validName(request.resource.data.displayName);
+      allow delete: if isOwner(userId); // Delete account
+
+      // users/{uid}/saved/{spotId} = { savedAt: epoch millis }
+      match /saved/{spotId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && spotId.size() <= 128
+          && request.resource.data.keys().hasOnly(['savedAt'])
+          && request.resource.data.savedAt is int;
+      }
+    }
+
+    // Every other path matches nothing above, so it is denied.
+  }
+}
