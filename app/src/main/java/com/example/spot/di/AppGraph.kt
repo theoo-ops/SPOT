@@ -11,6 +11,9 @@ import com.example.spot.data.auth.InMemoryAuthRepository
 import com.example.spot.data.fake.DebugData
 import com.example.spot.data.fake.FakeFoodSpotRepository
 import com.example.spot.data.fake.SeedFoodSpots
+import com.example.spot.data.places.FirestorePlaceRepository
+import com.example.spot.data.places.InMemoryPlaceRepository
+import com.example.spot.data.places.PlaceRepository
 import com.example.spot.data.pin.DataStorePinRepository
 import com.example.spot.data.pin.InMemoryPinRepository
 import com.example.spot.data.pin.PinRepository
@@ -72,9 +75,16 @@ object AppGraph {
     }
 
     /** Cloud Firestore; DebugData.Enabled swaps in the in-memory worst-case data instead. */
+    private val debugSpots by lazy { FakeFoodSpotRepository(spots = DebugData.spotsOr(SeedFoodSpots)) }
     val foodSpotRepository: FoodSpotRepository by lazy {
-        if (DebugData.Enabled) FakeFoodSpotRepository(spots = DebugData.spotsOr(SeedFoodSpots))
+        if (DebugData.Enabled) debugSpots
         else FirestoreFoodSpotRepository(firestore, appScope)
+    }
+
+    /** Logging, editing and rating places (users add every place in the app). */
+    val placeRepository: PlaceRepository by lazy {
+        if (DebugData.Enabled) InMemoryPlaceRepository(debugSpots)
+        else FirestorePlaceRepository(firestore, authRepository.authState, networkMonitor) { Log.w("SpotPlaces", it) }
     }
     val networkMonitor: NetworkMonitor by lazy { ConnectivityNetworkMonitor(appContext, appScope) }
     val userLocationProvider: UserLocationProvider by lazy { FusedUserLocationProvider(appContext, appScope) }

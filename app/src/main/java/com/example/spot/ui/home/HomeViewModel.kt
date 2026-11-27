@@ -41,7 +41,6 @@ data class SpotItem(
     val rating: Double?,
     /** Null when there is no trustworthy location: the card shows the category only. */
     val distanceLabel: String?,
-    val photoUrl: String?,
 )
 
 @Immutable
@@ -103,5 +102,5 @@ class HomeViewModel(
 
 internal fun FoodSpot.toItem(distanceLabel: String?) = SpotItem(
     id = id, name = name, category = category, rating = rating,
-    distanceLabel = distanceLabel, photoUrl = photoUrl,
+    distanceLabel = distanceLabel,
 )

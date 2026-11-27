@@ -1,5 +1,6 @@
 package com.example.spot.ui.navigation
 
+import android.net.Uri
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.foundation.background
@@ -19,6 +20,8 @@ import com.example.spot.ui.connectivity.ConnectivityFrame
 import com.example.spot.ui.details.DetailsRoute
 import com.example.spot.ui.explore.ExploreMapRoute
 import com.example.spot.ui.home.HomeRoute
+import com.example.spot.ui.place.PlaceFormRoute
+import com.example.spot.ui.place.PlaceMessage
 import com.example.spot.ui.profile.AboutRoute
 import com.example.spot.ui.profile.AppSettingsRoute
 import com.example.spot.ui.profile.HelpRoute
@@ -33,7 +36,24 @@ object SpotRoutes {
     const val AppSettings = "app-settings"
     const val About = "about"
     const val Help = "help"
+    const val AddPlace = "place/add?lat={lat}&lng={lng}&name={name}"
+    const val EditPlace = "place/edit/{id}"
     fun details(id: String) = "details/$id"
+
+    /** Add a place: at a point (the pin) it skips the map step; [name] pre-fills the name (from Search). */
+    fun addPlace(latitude: Double? = null, longitude: Double? = null, name: String? = null) = buildString {
+        append("place/add")
+        val args = listOfNotNull(
+            latitude?.let { "lat=$it" },
+            longitude?.let { "lng=$it" },
+            name?.let { "name=${Uri.encode(it)}" },
+        )
+        if (args.isNotEmpty()) append(args.joinToString("&", prefix = "?"))
+    }
+    fun editPlace(id: String) = "place/edit/$id"
+
+    /** Set on the Details entry by the place form: which "Place added" message to show. */
+    const val PlaceMessageKey = "placeMessage"
 
     /** Set on the Explore entry by Home's search field: focus the search field and open the keyboard. */
     const val FocusSearchKey = "focusSearchField"
@@ -52,7 +72,7 @@ fun SpotNavHost(navController: NavHostController, modifier: Modifier = Modifier)
         popExitTransition = { ExitTransition.None },
     ) {
         composable(SpotDestination.Home.route) {
-            DataSurface(replaceWhenEmpty = true) {
+            DataSurface(replaceWhenEmpty = true, onAddPlace = { navController.navigate(SpotRoutes.addPlace()) { launchSingleTop = true } }) {
                 HomeRoute(
                     onSearchClick = {
                         navController.navigateToTab(SpotDestination.Explore)
@@ -62,6 +82,7 @@ fun SpotNavHost(navController: NavHostController, modifier: Modifier = Modifier)
                     onViewMapClick = { navController.navigate(SpotRoutes.ExploreMap) { launchSingleTop = true } },
                     onSeeAllClick = { navController.navigateToTab(SpotDestination.Explore) },
                     onSpotClick = { id -> navController.navigate(SpotRoutes.details(id)) { launchSingleTop = true } },
+                    onAddPlace = { navController.navigate(SpotRoutes.addPlace()) { launchSingleTop = true } },
                 )
             }
         }
@@ -70,12 +91,13 @@ fun SpotNavHost(navController: NavHostController, modifier: Modifier = Modifier)
         composable(SpotDestination.Explore.route) { entry ->
             val focusRequested by entry.savedStateHandle.getStateFlow(SpotRoutes.FocusSearchKey, false)
                 .collectAsStateWithLifecycle()
-            DataSurface(replaceWhenEmpty = true) {
+            DataSurface(replaceWhenEmpty = true, onAddPlace = { navController.navigate(SpotRoutes.addPlace()) { launchSingleTop = true } }) {
                 SearchRoute(
                     focusRequested = focusRequested,
                     onFocusRequestHandled = { entry.savedStateHandle[SpotRoutes.FocusSearchKey] = false },
                     onBack = { navController.navigateToTab(SpotDestination.Home) }, // saves the query for next time
                     onOpenDetails = { id -> navController.navigate(SpotRoutes.details(id)) { launchSingleTop = true } },
+                    onAddPlace = { name -> navController.navigate(SpotRoutes.addPlace(name = name)) { launchSingleTop = true } },
                 )
             }
         }
@@ -111,6 +133,7 @@ fun SpotNavHost(navController: NavHostController, modifier: Modifier = Modifier)
                 ExploreMapRoute(
                     onBack = { navController.popBackStack() },
                     onOpenDetails = { id -> navController.navigate(SpotRoutes.details(id)) { launchSingleTop = true } },
+                    onAddPlaceAt = { lat, lng -> navController.navigate(SpotRoutes.addPlace(lat, lng)) { launchSingleTop = true } },
                 )
             }
         }
@@ -118,8 +141,55 @@ fun SpotNavHost(navController: NavHostController, modifier: Modifier = Modifier)
         composable(
             route = SpotRoutes.Details,
             arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) { entry ->
+            val message by entry.savedStateHandle.getStateFlow<String?>(SpotRoutes.PlaceMessageKey, null).collectAsStateWithLifecycle()
+            TabSurface {
+                DetailsRoute(
+                    onBack = { navController.popBackStack() },
+                    onEdit = { id -> navController.navigate(SpotRoutes.editPlace(id)) { launchSingleTop = true } },
+                    message = message?.let { name -> PlaceMessage.entries.firstOrNull { it.name == name } },
+                    onMessageShown = { entry.savedStateHandle[SpotRoutes.PlaceMessageKey] = null },
+                )
+            }
+        }
+
+        // Add a place and Edit place: one form. Saving opens (or returns to) the place's Details with a message.
+        composable(
+            route = SpotRoutes.AddPlace,
+            arguments = listOf(
+                navArgument("lat") { type = NavType.StringType; nullable = true },
+                navArgument("lng") { type = NavType.StringType; nullable = true },
+                navArgument("name") { type = NavType.StringType; nullable = true },
+            ),
         ) {
-            TabSurface { DetailsRoute(onBack = { navController.popBackStack() }) }
+            TabSurface {
+                PlaceFormRoute(
+                    onClose = { navController.popBackStack() },
+                    onSaved = { id, message ->
+                        navController.navigate(SpotRoutes.details(id)) {
+                            popUpTo(SpotRoutes.AddPlace) { inclusive = true } // Back from the new place skips the form
+                            launchSingleTop = true
+                        }
+                        navController.currentBackStackEntry?.savedStateHandle?.set(SpotRoutes.PlaceMessageKey, message.name)
+                    },
+                    onOpenSpot = { id -> navController.navigate(SpotRoutes.details(id)) { launchSingleTop = true } },
+                )
+            }
+        }
+        composable(
+            route = SpotRoutes.EditPlace,
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) {
+            TabSurface {
+                PlaceFormRoute(
+                    onClose = { navController.popBackStack() },
+                    onSaved = { _, message ->
+                        navController.popBackStack()
+                        navController.currentBackStackEntry?.savedStateHandle?.set(SpotRoutes.PlaceMessageKey, message.name)
+                    },
+                    onOpenSpot = { id -> navController.navigate(SpotRoutes.details(id)) { launchSingleTop = true } },
+                )
+            }
         }
     }
 }
@@ -146,8 +216,8 @@ private fun TabSurface(content: @Composable () -> Unit) {
  * own screen (it still works without pins), so it only gets the banner.
  */
 @Composable
-private fun DataSurface(replaceWhenEmpty: Boolean, content: @Composable () -> Unit) {
-    TabSurface { ConnectivityFrame(replaceWhenEmpty = replaceWhenEmpty, content = content) }
+private fun DataSurface(replaceWhenEmpty: Boolean, onAddPlace: () -> Unit = {}, content: @Composable () -> Unit) {
+    TabSurface { ConnectivityFrame(replaceWhenEmpty = replaceWhenEmpty, onAddPlace = onAddPlace, content = content) }
 }
 
 /** Standard bottom-nav behaviour: one copy per tab, each tab's state saved and restored. */

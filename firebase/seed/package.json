@@ -1,9 +1,0 @@
-{
-  "name": "spot-firestore-seed",
-  "private": true,
-  "description": "Loads SPOT's food spots into Cloud Firestore with the Admin SDK (rules stay locked).",
-  "type": "module",
-  "dependencies": {
-    "firebase-admin": "14.5.1"
-  }
-}

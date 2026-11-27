@@ -114,7 +114,7 @@
     <!-- About -->
     <string name="about_title">About SPOT</string>
     <string name="about_tagline">Searching Places, Options, and Tastes</string>
-    <string name="about_body">SPOT helps you find, compare, and save food spots around Golden Country Homes and BatStateU Alangilan. Your saved spots are kept in your account, so they follow you to any phone.</string>
+    <string name="about_body">SPOT helps you find, compare, and save food spots around Golden Country Homes and BatStateU Alangilan. Every place is added and rated by people who eat there. Your saved spots are kept in your account, so they follow you to any phone.</string>
 
     <!-- Help & Support -->
     <string name="help_title">Help &amp; Support</string>
@@ -125,7 +125,7 @@
     <string name="help_q_directions">How do directions work?</string>
     <string name="help_a_directions">Tap Get Directions on a spot’s page. SPOT opens your maps app with the route from where you are. SPOT itself doesn’t give turn-by-turn directions.</string>
     <string name="help_q_missing">Why is a spot missing?</string>
-    <string name="help_a_missing">SPOT lists spots around Golden Country Homes and BatStateU Alangilan. A spot may be new, closed, or outside the area. A category chip or a search can also hide it: tap All and clear the search. A saved spot that’s no longer listed drops off your Saved list.</string>
+    <string name="help_a_missing">SPOT lists spots around Golden Country Homes and BatStateU Alangilan. Places on SPOT are added by its users, so it may simply not be on SPOT yet: tap Add a place at the bottom of Home and add it. A category chip or a search can also hide it: tap All and clear the search. A saved spot that’s no longer listed drops off your Saved list.</string>
     <string name="help_contact_body">Still stuck? Send us a message and we’ll get back to you.</string>
     <string name="help_contact">Contact support</string>
     <string name="help_email_subject">SPOT support (version %1$s)</string>
@@ -137,20 +137,17 @@
     <string name="details_hours">Operating Hours</string>
     <string name="details_location">Location</string>
     <plurals name="details_reviews">
-        <item quantity="one">(%d review)</item>
-        <item quantity="other">(%d reviews)</item>
+        <item quantity="one">(%d rating)</item>
+        <item quantity="other">(%d ratings)</item>
     </plurals>
     <plurals name="details_reviews_spoken">
-        <item quantity="one">%d review</item>
-        <item quantity="other">%d reviews</item>
+        <item quantity="one">%d rating</item>
+        <item quantity="other">%d ratings</item>
     </plurals>
     <string name="details_cd_rating">Rated %1$s out of 5</string>
     <string name="details_cd_unrated">New, no ratings yet</string>
     <string name="details_directions">Get Directions</string>
-    <string name="details_view_photos">View Photos</string>
     <string name="details_no_maps_app">No maps app found.</string>
-    <string name="details_cd_photo">Photo of %1$s</string>
-    <string name="details_close_photo">Close photo</string>
     <string name="details_loading">Loading spot details</string>
     <string name="details_not_found_title">This spot isn’t available</string>
     <string name="details_not_found_body">It may have been removed, or the link is out of date.</string>
@@ -169,7 +166,8 @@
     <string name="connectivity_unknown_title">Something went wrong</string>
     <string name="connectivity_unknown_body">Food spots didn’t load. Try again.</string>
     <string name="connectivity_empty_title">No food spots yet</string>
-    <string name="connectivity_empty_body">New places are on the way. Check back soon.</string>
+    <string name="connectivity_empty_body">SPOT is made by its users. Add a place you love, and it shows up for everyone.</string>
+    <string name="connectivity_empty_action">Add a place</string>
     <string name="connectivity_try_again">Try again</string>
 
     <!-- Explore Map -->
@@ -321,4 +319,82 @@
     <string name="cd_locate">Center on my location</string>
     <string name="cd_locating">Finding your location</string>
     <string name="cd_your_location">Your location</string>
+
+    <!-- Add a place / Edit place -->
+    <string name="place_add_title">Add a place</string>
+    <string name="place_edit_title">Edit place</string>
+    <string name="place_pick_title">Where is it?</string>
+    <string name="place_pick_hint">Move the map until the pin is on the place.</string>
+    <string name="place_pick_map_description">Map. The pin in the middle marks the place.</string>
+    <string name="place_pick_next">Next</string>
+    <string name="place_pick_done">Done</string>
+    <string name="place_my_location">My location</string>
+    <string name="place_cd_close">Close</string>
+    <string name="place_location_set">Pin set on the map</string>
+    <string name="place_change_location">Change</string>
+    <string name="place_name">Name</string>
+    <string name="place_name_hint">e.g. Mang Juan’s Carinderia</string>
+    <string name="place_category">Category</string>
+    <string name="place_address">Address or landmark (optional)</string>
+    <string name="place_address_hint">e.g. Near BatStateU Gate 2</string>
+    <string name="place_hours">Opening hours (optional)</string>
+    <string name="place_hours_hint">e.g. 8:00 AM – 9:00 PM</string>
+    <string name="place_rating">Your rating (optional)</string>
+    <plurals name="place_cd_star">
+        <item quantity="one">%d star</item>
+        <item quantity="other">%d stars</item>
+    </plurals>
+    <string name="place_counter">%1$d/%2$d</string>
+    <string name="place_save">Add place</string>
+    <string name="place_save_edit">Save changes</string>
+    <string name="place_saving">Saving…</string>
+    <string name="place_error_name_missing">Enter the place’s name.</string>
+    <plurals name="place_error_name_short">
+        <item quantity="one">Use at least %d character.</item>
+        <item quantity="other">Use at least %d characters.</item>
+    </plurals>
+    <plurals name="place_error_too_long">
+        <item quantity="one">Use %d character or fewer.</item>
+        <item quantity="other">Use %d characters or fewer.</item>
+    </plurals>
+    <string name="place_error_category">Pick a category.</string>
+    <string name="place_duplicate_title">Already on SPOT?</string>
+    <string name="place_duplicate_body">%1$s is %2$s from here. If it’s the same place, there’s no need to add it again.</string>
+    <string name="place_duplicate_open">Open it</string>
+    <string name="place_discard_title">Discard this place?</string>
+    <string name="place_discard_edit_title">Discard your changes?</string>
+    <string name="place_discard_body">What you’ve entered will be lost.</string>
+    <string name="place_discard">Discard</string>
+    <string name="place_keep_editing">Keep editing</string>
+    <string name="place_msg_not_allowed">SPOT couldn’t save this. Check that you’re signed in, then try again.</string>
+    <string name="place_msg_failed">Couldn’t save. Try again.</string>
+    <string name="place_unavailable_title">You can’t edit this place</string>
+    <string name="place_unavailable_body">It was removed, or someone else added it.</string>
+    <string name="place_msg_added">Place added. Thanks for sharing!</string>
+    <string name="place_msg_added_pending">Saved on your phone. Everyone sees it once you’re back online.</string>
+    <string name="place_msg_updated">Changes saved</string>
+    <string name="place_msg_updated_pending">Changes saved on your phone. They upload once you’re back online.</string>
+    <string name="home_add_place_title">Know a spot that’s missing?</string>
+    <string name="home_add_place_body">Add it to SPOT so everyone can find it.</string>
+    <string name="home_add_place">Add a place</string>
+    <string name="search_empty_add">Add “%1$s” to SPOT</string>
+    <string name="pin_add_place">Add a place here</string>
+
+    <!-- Details: map, your rating, your place -->
+    <string name="details_cd_map">Map showing where %1$s is</string>
+    <string name="details_your_rating">Your rating</string>
+    <string name="details_rate_hint">Tap a star to rate this place.</string>
+    <string name="details_rate_change">Tap a star to change your rating.</string>
+    <string name="details_msg_rated">Thanks for rating!</string>
+    <string name="details_msg_rate_offline">Rating needs the internet. Try again once you’re online.</string>
+    <string name="details_msg_rate_failed">Couldn’t save your rating. Try again.</string>
+    <string name="details_msg_gone">This place was removed.</string>
+    <string name="details_you_added">You added this place</string>
+    <string name="details_edit">Edit</string>
+    <string name="details_remove">Remove</string>
+    <string name="details_remove_title">Remove this place?</string>
+    <string name="details_remove_body">%1$s disappears from SPOT for everyone. You can’t undo this.</string>
+    <string name="details_remove_confirm">Remove</string>
+    <string name="details_cancel">Cancel</string>
+    <string name="details_msg_remove_failed">Couldn’t remove the place. Try again.</string>
 </resources>
