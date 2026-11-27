@@ -1,6 +1,20 @@
 package com.example.spot.ui.explore
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Intent
+import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -8,34 +22,48 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.spot.R
 import com.example.spot.data.model.GeoPoint
+import com.example.spot.data.pin.Pin
+import com.example.spot.data.pin.PinSource
 import com.example.spot.location.LocationPermissions
 import com.example.spot.location.LocationState
 import com.example.spot.location.PermissionOutcome
 import com.example.spot.location.SpotGeo
 import com.example.spot.location.rememberLocationPermissionRequest
+import com.example.spot.location.rememberTurnOnLocation
 import com.example.spot.ui.components.CategoryChips
 import com.example.spot.ui.motion.LocalAnimationsEnabled
+import com.example.spot.ui.motion.PressMotion
 import com.google.android.gms.maps.CameraUpdate
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.CameraPosition
@@ -48,9 +76,14 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.MapProperties
 import com.google.maps.android.compose.MapUiSettings
 import com.google.maps.android.compose.MarkerComposable
+import com.google.maps.android.compose.MarkerState
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberUpdatedMarkerState
+import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
 @Composable
@@ -60,14 +93,47 @@ fun ExploreMapRoute(
     viewModel: ExploreViewModel = viewModel(factory = ExploreViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val tipShown by viewModel.tipShown.collectAsStateWithLifecycle()
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val snackbarHost = remember { SnackbarHostState() }
+    val msgApproximate = stringResource(R.string.pin_msg_needs_precise)
+    val msgDenied = stringResource(R.string.pin_msg_denied)
+    val msgServicesOff = stringResource(R.string.pin_msg_services_off)
+    val actionSettings = stringResource(R.string.pin_action_settings)
+    val actionTurnOn = stringResource(R.string.explore_banner_turn_on)
+    val msgCopied = stringResource(R.string.pin_msg_copied)
+    val shareTitle = stringResource(R.string.pin_share_title)
 
     // "Don't ask again" is only knowable right after a denial, so remember it for this screen.
     var deniedForever by rememberSaveable { mutableStateOf(false) }
+    // Set when the permission dialog was opened by "Pin my location": continue with the pin after it.
+    var pinAfterPermission by rememberSaveable { mutableStateOf(false) }
     val requestPermission = rememberLocationPermissionRequest { outcome ->
         deniedForever = outcome == PermissionOutcome.DeniedPermanently
         viewModel.refreshLocation()
+        if (pinAfterPermission) {
+            pinAfterPermission = false
+            when (outcome) {
+                PermissionOutcome.Precise -> viewModel.pinMyLocation()
+                PermissionOutcome.Approximate -> scope.launch { snackbarHost.showSnackbar(msgApproximate, withDismissAction = true) }
+                PermissionOutcome.Denied -> scope.launch { snackbarHost.showSnackbar(msgDenied, withDismissAction = true) }
+                PermissionOutcome.DeniedPermanently -> scope.launch {
+                    val result = snackbarHost.showSnackbar(msgDenied, actionLabel = actionSettings, withDismissAction = true)
+                    if (result == SnackbarResult.ActionPerformed) context.startActivity(LocationPermissions.appSettingsIntent(context))
+                }
+            }
+        }
     }
+    val turnOnLocation = rememberTurnOnLocation(
+        onEnabled = { viewModel.refreshLocation(); viewModel.pinMyLocation() },
+        onUnavailable = {
+            scope.launch {
+                val result = snackbarHost.showSnackbar(msgServicesOff, actionLabel = actionTurnOn, withDismissAction = true)
+                if (result == SnackbarResult.ActionPerformed) context.startActivity(LocationPermissions.locationSettingsIntent())
+            }
+        },
+    )
 
     // Ask when the user opens the map (never at app start), once per visit, not again on rotation.
     var askedThisVisit by rememberSaveable { mutableStateOf(false) }
@@ -94,6 +160,32 @@ fun ExploreMapRoute(
         onRequestPermission = requestPermission,
         onOpenAppSettings = { context.startActivity(LocationPermissions.appSettingsIntent(context)) },
         onOpenLocationSettings = { context.startActivity(LocationPermissions.locationSettingsIntent()) },
+        snackbarHost = snackbarHost,
+        pinEvents = viewModel.pinEvents,
+        tipShown = tipShown,
+        onTipShown = viewModel::markTipShown,
+        onPinMyLocation = viewModel::pinMyLocation,
+        onPlacePinAt = viewModel::placePinAt,
+        onMovePin = viewModel::movePinTo,
+        onRemovePin = viewModel::removePin,
+        onRestorePin = viewModel::restorePin,
+        onRequestPreciseForPin = { pinAfterPermission = true; requestPermission() },
+        onTurnOnLocationForPin = turnOnLocation,
+        onCopyPin = { pin ->
+            val text = pinCoordinates(pin.latitude, pin.longitude)
+            context.getSystemService(ClipboardManager::class.java)?.setPrimaryClip(ClipData.newPlainText(text, text))
+            // Android 13+ shows its own "Copied" confirmation; a second one would be noise.
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) scope.launch { snackbarHost.showSnackbar(msgCopied) }
+        },
+        onSharePin = { pin ->
+            val url = "https://www.google.com/maps/search/?api=1&query=${pin.latitude},${pin.longitude}"
+            val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, url)
+            try {
+                context.startActivity(Intent.createChooser(send, shareTitle))
+            } catch (_: ActivityNotFoundException) {
+                // No app can share text; nothing sensible to offer.
+            }
+        },
     )
 }
 
@@ -114,6 +206,19 @@ fun ExploreMapScreen(
     onOpenAppSettings: () -> Unit,
     onOpenLocationSettings: () -> Unit,
     modifier: Modifier = Modifier,
+    snackbarHost: SnackbarHostState = remember { SnackbarHostState() },
+    pinEvents: Flow<PinEvent> = emptyFlow(),
+    tipShown: Boolean? = true,
+    onTipShown: () -> Unit = {},
+    onPinMyLocation: () -> Unit = {},
+    onPlacePinAt: (Double, Double) -> Unit = { _, _ -> },
+    onMovePin: (Double, Double) -> Unit = { _, _ -> },
+    onRemovePin: (Pin) -> Unit = {},
+    onRestorePin: (Pin) -> Unit = {},
+    onRequestPreciseForPin: () -> Unit = {},
+    onTurnOnLocationForPin: () -> Unit = {},
+    onCopyPin: (Pin) -> Unit = {},
+    onSharePin: (Pin) -> Unit = {},
 ) {
     val animate = LocalAnimationsEnabled.current
     val scope = rememberCoroutineScope()
@@ -153,6 +258,82 @@ fun ExploreMapScreen(
         else -> null
     }?.takeUnless { it.name in dismissed }
 
+    // ---------- My pin ----------
+    var pinCardOpen by rememberSaveable { mutableStateOf(false) } // survives rotation and process death
+    var announcement by remember { mutableStateOf<String?>(null) }
+    val haptics = LocalHapticFeedback.current
+    val resources = LocalResources.current
+    val msgRemoved = stringResource(R.string.pin_msg_removed)
+    val actionUndo = stringResource(R.string.saved_undo)
+    val msgNeedsPrecise = stringResource(R.string.pin_msg_needs_precise)
+    val actionAllowPrecise = stringResource(R.string.pin_action_allow_precise)
+    val msgDenied = stringResource(R.string.pin_msg_denied)
+    val actionSettings = stringResource(R.string.pin_action_settings)
+    val msgNoFix = stringResource(R.string.pin_msg_no_fix)
+    val actionTryAgain = stringResource(R.string.connectivity_try_again)
+    val msgTip = stringResource(R.string.pin_tip)
+    val latestDeniedForever by rememberUpdatedState(deniedForever)
+    LaunchedEffect(pinEvents) {
+        pinEvents.collect { event ->
+            when (event) {
+                is PinEvent.Placed -> {
+                    // The one committed moment gets the one haptic. Dragging and removing stay silent.
+                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                    onClearSelection()
+                    pinCardOpen = true
+                    announcement = event.pin.accuracyMeters?.takeIf { event.pin.source == PinSource.Gps }?.let {
+                        val m = it.roundToInt().coerceAtLeast(1)
+                        resources.getQuantityString(R.plurals.pin_placed_announcement, m, m)
+                    } ?: resources.getString(R.string.pin_placed_announcement_manual)
+                    camera.moveOrAnimate(CameraUpdateFactory.newLatLngZoom(event.pin.point.toLatLng(), PinRules.Zoom), animate)
+                }
+                is PinEvent.Removed -> {
+                    pinCardOpen = false
+                    launch {
+                        snackbarHost.currentSnackbarData?.dismiss() // one Undo at a time, like Saved
+                        if (snackbarHost.showSnackbar(msgRemoved, actionLabel = actionUndo) == SnackbarResult.ActionPerformed) {
+                            onRestorePin(event.pin)
+                        }
+                    }
+                }
+                PinEvent.NeedsPrecise -> launch {
+                    val result = snackbarHost.showSnackbar(msgNeedsPrecise, actionLabel = actionAllowPrecise, withDismissAction = true, duration = SnackbarDuration.Long)
+                    if (result == SnackbarResult.ActionPerformed) onRequestPreciseForPin()
+                }
+                PinEvent.NoPermission -> if (latestDeniedForever) {
+                    launch {
+                        val result = snackbarHost.showSnackbar(msgDenied, actionLabel = actionSettings, withDismissAction = true, duration = SnackbarDuration.Long)
+                        if (result == SnackbarResult.ActionPerformed) onOpenAppSettings()
+                    }
+                } else {
+                    onRequestPreciseForPin() // the system dialog explains itself
+                }
+                PinEvent.ServicesOff -> onTurnOnLocationForPin()
+                PinEvent.NoFix -> launch {
+                    val result = snackbarHost.showSnackbar(msgNoFix, actionLabel = actionTryAgain, withDismissAction = true, duration = SnackbarDuration.Long)
+                    if (result == SnackbarResult.ActionPerformed) onPinMyLocation()
+                }
+            }
+        }
+    }
+    // Discoverability: the first time the map opens with no pin, once ever.
+    LaunchedEffect(tipShown, state.isLoadingSpots) {
+        if (tipShown == false && !state.isLoadingSpots && state.pin == null) {
+            onTipShown() // first, so a rotation mid-snackbar doesn't show it again
+            // In the screen's scope: saving the flag changes tipShown and restarts this effect,
+            // which must not cancel the snackbar it just started.
+            scope.launch { snackbarHost.showSnackbar(msgTip, withDismissAction = true, duration = SnackbarDuration.Long) }
+        }
+    }
+    LaunchedEffect(state.pin == null) { if (state.pin == null) pinCardOpen = false }
+    // "Placed 2 days ago" stays current while the map is open (once a minute; no animation).
+    val now by produceState(System.currentTimeMillis()) {
+        while (true) {
+            delay(60_000)
+            value = System.currentTimeMillis()
+        }
+    }
+
     val onLocate: () -> Unit = {
         when (location) {
             is LocationState.Available -> scope.launch {
@@ -183,7 +364,8 @@ fun ExploreMapScreen(
                 },
                 // Keeps Google's logo and camera centring clear of the chips and the locate button.
                 contentPadding = PaddingValues(top = 64.dp, bottom = 8.dp),
-                onMapClick = { onClearSelection() },
+                onMapClick = { onClearSelection(); pinCardOpen = false },
+                onMapLongClick = { onPlacePinAt(it.latitude, it.longitude) }, // place or move the pin exactly there
                 onMapLoaded = { mapLoaded = true },
             ) {
                 state.spots.forEach { spot ->
@@ -195,9 +377,17 @@ fun ExploreMapScreen(
                             title = spot.name,
                             contentDescription = spot.name,
                             zIndex = if (selected) 2f else 1f,
-                            onClick = { onSpotSelect(spot.id); true }, // true: no default info window
+                            onClick = { onSpotSelect(spot.id); pinCardOpen = false; true }, // true: no default info window
                         ) { SpotPin(selected) }
                     }
+                }
+                state.pin?.let { pin ->
+                    MyPinOnMap(
+                        pin = pin,
+                        title = stringResource(R.string.pin_title),
+                        onClick = { onClearSelection(); pinCardOpen = true },
+                        onDragged = onMovePin,
+                    )
                 }
                 if (location is LocationState.Available) {
                     val here = location.point.toLatLng()
@@ -268,11 +458,44 @@ fun ExploreMapScreen(
                 }
             }
 
-            LocateButton(
-                isLocating = location is LocationState.Loading,
-                onClick = onLocate,
-                modifier = Modifier.align(Alignment.BottomEnd).padding(16.dp),
-            )
+            // Bottom: the round buttons, then messages, then the pin card. The card pushes the buttons up
+            // instead of covering them.
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.align(Alignment.End), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    PinButton(isLocating = state.pinLocating, onClick = onPinMyLocation)
+                    LocateButton(isLocating = location is LocationState.Loading, onClick = onLocate)
+                }
+                SnackbarHost(snackbarHost)
+                AnimatedVisibility(
+                    visible = pinCardOpen && state.pin != null,
+                    enter = if (animate) {
+                        slideInVertically(tween(PinRules.CardMs, easing = PressMotion.EaseOut)) { it / 3 } +
+                            fadeIn(tween(PinRules.CardMs, easing = PressMotion.EaseOut))
+                    } else {
+                        EnterTransition.None
+                    },
+                    exit = if (animate) fadeOut(tween(120)) else ExitTransition.None,
+                ) {
+                    state.pin?.let { pin ->
+                        PinCard(
+                            pin = pin,
+                            now = now,
+                            nearbySpot = state.pinNearbySpot,
+                            isLocating = state.pinLocating,
+                            announcement = announcement,
+                            onClose = { pinCardOpen = false },
+                            onCopy = { onCopyPin(pin) },
+                            onShare = { onSharePin(pin) },
+                            onMoveHere = onPinMyLocation,
+                            onRemove = { onRemovePin(pin) },
+                            onOpenSpot = onOpenDetails,
+                        )
+                    }
+                }
+            }
         }
     }
 
@@ -307,6 +530,46 @@ private fun CalloutAnchoredToMarker(spot: MapSpot, camera: CameraPositionState, 
             }
         },
     )
+}
+
+/**
+ * The pin marker (draggable) and, for a GPS pin, its accuracy circle. The circle grows from nothing to the
+ * accuracy radius once per placement (300 ms ease-out, or at once with animations off) and hides while the
+ * pin is dragged: after a drag the user chose the spot, so GPS accuracy no longer applies.
+ */
+@Composable
+private fun MyPinOnMap(pin: Pin, title: String, onClick: () -> Unit, onDragged: (Double, Double) -> Unit) {
+    val animate = LocalAnimationsEnabled.current
+    val markerState = remember(pin.latitude, pin.longitude) { MarkerState(LatLng(pin.latitude, pin.longitude)) }
+    val latestOnDragged by rememberUpdatedState(onDragged)
+    LaunchedEffect(markerState) {
+        snapshotFlow { markerState.isDragging }.drop(1).collect { dragging ->
+            if (!dragging) latestOnDragged(markerState.position.latitude, markerState.position.longitude)
+        }
+    }
+    val accuracy = pin.accuracyMeters?.takeIf { pin.source == PinSource.Gps }
+    if (accuracy != null && !markerState.isDragging) {
+        val radius = remember(pin.placedAt) { Animatable(if (animate) 0f else accuracy) }
+        LaunchedEffect(pin.placedAt) {
+            if (animate) radius.animateTo(accuracy, tween(PinRules.AccuracyCircleMs, easing = PressMotion.EaseOut))
+        }
+        Circle(
+            center = LatLng(pin.latitude, pin.longitude),
+            radius = radius.value.toDouble(),
+            fillColor = PinAccuracyFill,
+            strokeColor = PinAccuracyStroke,
+            strokeWidth = 2f,
+        )
+    }
+    MarkerComposable(
+        "my-pin",
+        state = markerState,
+        title = title,
+        contentDescription = title,
+        draggable = true,
+        zIndex = 2.5f, // above restaurant pins, below the blue "you are here" dot
+        onClick = { onClick(); true },
+    ) { PinMarker() }
 }
 
 private suspend fun CameraPositionState.moveOrAnimate(update: CameraUpdate, animate: Boolean) {

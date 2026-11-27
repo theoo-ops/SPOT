@@ -10,8 +10,9 @@ import com.example.spot.data.saved.SavedSpotsRepository
 import com.example.spot.data.saved.existingSavedSpots
 import com.example.spot.di.AppGraph
 import com.example.spot.location.Distance
-import com.example.spot.location.UserLocationProvider
-import com.example.spot.location.distanceOrigin
+import com.example.spot.location.ReferencePoint
+import com.example.spot.location.label
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -39,18 +40,17 @@ data class SavedUiState(
 class SavedViewModel(
     private val savedSpots: SavedSpotsRepository,
     foodSpots: FoodSpotRepository,
-    locationProvider: UserLocationProvider,
+    referencePoints: Flow<ReferencePoint>,
 ) : ViewModel() {
 
     val uiState: StateFlow<SavedUiState> = combine(
         savedSpots.existingSavedSpots(foodSpots), // skips saved IDs that no longer exist; same flow as Profile's count
-        locationProvider.state,
-    ) { saved, location ->
-        val origin = location.distanceOrigin
+        referencePoints,
+    ) { saved, reference ->
         SavedUiState(
             isLoading = false,
             items = saved.map { (entry, spot) ->
-                SavedItem(spot.id, spot.name, spot.photoUrl, Distance.labelOrNull(origin, spot.location), entry.savedAt)
+                SavedItem(spot.id, spot.name, spot.photoUrl, Distance.label(reference, spot.location), entry.savedAt)
             },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SavedUiState())
@@ -67,7 +67,7 @@ class SavedViewModel(
     companion object {
         val Factory = viewModelFactory {
             initializer {
-                SavedViewModel(AppGraph.savedSpotsRepository, AppGraph.foodSpotRepository, AppGraph.userLocationProvider)
+                SavedViewModel(AppGraph.savedSpotsRepository, AppGraph.foodSpotRepository, AppGraph.referencePoints.state)
             }
         }
     }

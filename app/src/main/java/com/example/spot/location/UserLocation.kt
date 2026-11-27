@@ -43,6 +43,28 @@ interface UserLocationProvider {
 
     /** Re-check permission and location services (after a permission result or returning from Settings). */
     fun refresh()
+
+    /**
+     * One FRESH, high-accuracy fix for "Pin my location": never a cached or last-known location.
+     * Waits at most [timeoutMs]; cancelling the caller cancels the request.
+     */
+    suspend fun freshFix(timeoutMs: Long = FreshFix.TimeoutMs): FreshFix = FreshFix.NoFix
+}
+
+/** The result of [UserLocationProvider.freshFix]. */
+sealed interface FreshFix {
+    /** [accuracyMeters] is null when the phone doesn't report one. */
+    data class Fix(val latitude: Double, val longitude: Double, val accuracyMeters: Float?) : FreshFix
+    data object NoPermission : FreshFix
+    /** Only approximate location is allowed: an exact pin needs precise. */
+    data object NotPrecise : FreshFix
+    data object ServicesOff : FreshFix
+    /** Timed out, or the phone returned nothing. */
+    data object NoFix : FreshFix
+
+    companion object {
+        const val TimeoutMs = 10_000L
+    }
 }
 
 /** Fixed location for previews and tests. */
@@ -54,6 +76,12 @@ class FakeUserLocationProvider(
 ) : UserLocationProvider {
     override val state = MutableStateFlow(initial)
     override fun refresh() = Unit
+    override suspend fun freshFix(timeoutMs: Long): FreshFix = when (val s = state.value) {
+        is LocationState.Available -> if (s.isPrecise) FreshFix.Fix(s.latitude, s.longitude, s.accuracyMeters) else FreshFix.NotPrecise
+        LocationState.PermissionDenied -> FreshFix.NoPermission
+        LocationState.Unavailable -> FreshFix.ServicesOff
+        LocationState.Loading -> FreshFix.NoFix
+    }
 }
 
 object SpotGeo {
@@ -77,9 +105,11 @@ object Distance {
 
     /**
      * "200 m away" under 1 km (nearest 10 m, never "0 m"), "1.2 km away" from 1 km, "120 km away" from 100 km.
-     * Non-breaking spaces keep the label on one line when it wraps (no orphaned "away").
+     * Measured from the user's pin: "200 m from pin". Non-breaking spaces keep the label on one line when it
+     * wraps (no orphaned "away").
      */
-    fun format(meters: Double): String = "${formatShort(meters)}${Nbsp}away"
+    fun format(meters: Double, fromPin: Boolean = false): String =
+        "${formatShort(meters)}$Nbsp${if (fromPin) "from${Nbsp}pin" else "away"}"
 
     /** The same distance without "away" ("200 m", "1.2 km"), for the Details meta row. */
     fun formatShort(meters: Double): String {
@@ -88,7 +118,7 @@ object Distance {
         return when {
             roundedMeters < 1000 -> "$roundedMeters${Nbsp}m"
             km < 100 -> String.format(Locale.US, "%.1f${Nbsp}km", km)
-            else -> "${km.roundToInt()}${Nbsp}km"
+            else -> String.format(Locale.US, "%,d${Nbsp}km", km.roundToInt()) // "12,450 km": a pin abroad
         }
     }
 

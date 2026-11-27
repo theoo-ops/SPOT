@@ -12,8 +12,10 @@ import com.example.spot.data.model.GeoPoint
 import com.example.spot.data.saved.SavedSpotsRepository
 import com.example.spot.di.AppGraph
 import com.example.spot.location.Distance
-import com.example.spot.location.UserLocationProvider
-import com.example.spot.location.distanceOrigin
+import com.example.spot.location.ReferencePoint
+import com.example.spot.location.isPin
+import com.example.spot.location.origin
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -41,8 +43,10 @@ data class SpotDetails(
     val rating: Double?,
     /** null when the document has no reviewCount: "(120 reviews)" is hidden. */
     val reviewCount: Int? = null,
-    /** null without a precise location fix. */
+    /** null without a pin or a precise location fix. */
     val distanceMeters: Double?,
+    /** Measured from the user's pin ("200 m from pin") rather than their live location. */
+    val distanceFromPin: Boolean = false,
     val hours: String?,
     val address: String?,
     /** https URL; null = no photo (placeholder, no View Photos button). */
@@ -51,13 +55,14 @@ data class SpotDetails(
     val longitude: Double,
 )
 
-internal fun FoodSpot.toDetails(origin: GeoPoint?) = SpotDetails(
+internal fun FoodSpot.toDetails(origin: GeoPoint?, fromPin: Boolean = false) = SpotDetails(
     id = id,
     name = name,
     category = category.takeIf { it.isNotBlank() },
     rating = rating,
     reviewCount = reviewCount,
     distanceMeters = origin?.let { Distance.meters(it, location) },
+    distanceFromPin = fromPin && origin != null,
     hours = hours.takeIf { it.isNotBlank() },
     address = address.takeIf { it.isNotBlank() },
     photoUrl = photoUrl,
@@ -69,16 +74,16 @@ class DetailsViewModel(
     private val spotId: String,
     foodSpots: FoodSpotRepository,
     private val savedSpots: SavedSpotsRepository,
-    locationProvider: UserLocationProvider,
+    referencePoints: Flow<ReferencePoint>,
 ) : ViewModel() {
 
     val uiState: StateFlow<DetailsUiState> = combine(
         flow { emit(foodSpots.getSpot(spotId)) },
         savedSpots.isSaved(spotId),
-        locationProvider.state,
-    ) { spot, saved, location ->
+        referencePoints,
+    ) { spot, saved, reference ->
         if (spot == null) DetailsUiState.NotFound
-        else DetailsUiState.Loaded(spot.toDetails(location.distanceOrigin), saved)
+        else DetailsUiState.Loaded(spot.toDetails(reference.origin, reference.isPin), saved)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DetailsUiState.Loading)
 
     fun toggleSaved() {
@@ -92,7 +97,7 @@ class DetailsViewModel(
                     spotId = createSavedStateHandle().get<String>("id").orEmpty(), // the "details/{id}" argument
                     foodSpots = AppGraph.foodSpotRepository,
                     savedSpots = AppGraph.savedSpotsRepository,
-                    locationProvider = AppGraph.userLocationProvider,
+                    referencePoints = AppGraph.referencePoints.state,
                 )
             }
         }

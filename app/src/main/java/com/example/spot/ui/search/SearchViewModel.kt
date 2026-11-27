@@ -16,8 +16,10 @@ import com.example.spot.data.FoodSpotRepository
 import com.example.spot.data.model.FoodSpot
 import com.example.spot.di.AppGraph
 import com.example.spot.location.Distance
-import com.example.spot.location.UserLocationProvider
-import com.example.spot.location.distanceOrigin
+import com.example.spot.location.ReferencePoint
+import com.example.spot.location.isPin
+import com.example.spot.location.origin
+import kotlinx.coroutines.flow.Flow
 import com.example.spot.ui.home.SpotItem
 import com.example.spot.ui.home.toItem
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -40,7 +42,7 @@ data class SearchUiState(
 
 class SearchViewModel(
     private val repository: FoodSpotRepository,
-    locationProvider: UserLocationProvider,
+    referencePoints: Flow<ReferencePoint>,
     private val savedState: SavedStateHandle,
 ) : ViewModel() {
 
@@ -56,12 +58,12 @@ class SearchViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<SearchUiState> = combine(snapshotFlow { query }, categoryFlow, repository.observeSpots()) { q, c, _ -> q to c }
         .mapLatest { (q, c) -> Triple(q, c, repository.search(q, c)) } // newest keystroke wins; reruns when the data changes
-        .combine(locationProvider.state) { (q, c, spots), location ->
-            val origin = location.distanceOrigin
+        .combine(referencePoints) { (q, c, spots), reference ->
+            val origin = reference.origin
             val results = if (origin != null) {
                 spots.map { it to Distance.meters(origin, it.location) }
                     .sortedBy { (_, meters) -> meters }
-                    .map { (spot, meters) -> spot.toItem(Distance.format(meters)) }
+                    .map { (spot, meters) -> spot.toItem(Distance.format(meters, fromPin = reference.isPin)) }
             } else {
                 spots.sortedWith(compareByDescending<FoodSpot> { it.rating ?: -1.0 }.thenBy { it.name }) // unrated last
                     .map { it.toItem(distanceLabel = null) }
@@ -86,7 +88,7 @@ class SearchViewModel(
         private const val KeyCategory = "category"
 
         val Factory = viewModelFactory {
-            initializer { SearchViewModel(AppGraph.foodSpotRepository, AppGraph.userLocationProvider, createSavedStateHandle()) }
+            initializer { SearchViewModel(AppGraph.foodSpotRepository, AppGraph.referencePoints.state, createSavedStateHandle()) }
         }
     }
 }
