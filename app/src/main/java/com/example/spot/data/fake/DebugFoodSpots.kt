@@ -36,10 +36,9 @@ private fun spotNorthOfReference(
 
 /** Realistic worst cases: long, short, accented, emoji, unrated, far away. */
 val WorstCaseSpots = listOf(
-    // 60 characters, no rating, no photo
+    // 60 characters, no rating
     spotNorthOfReference("worst-long", "Kusina ni Aling Rosario at Kakanin sa Kanto — Golden Country", "Karinderya", null, 8.0),
-    spotNorthOfReference("worst-short", "Jo's", "Café", 5.0, 995.0)
-        .copy(photoUrl = "https://example.invalid/missing-photo.webp"), // broken URL: placeholder, no crash
+    spotNorthOfReference("worst-short", "Jo's", "Café", 5.0, 995.0),
     spotNorthOfReference("worst-accents", "Bánh Mì & Phở Corner", "Vietnamese", 4.25, 1_050.0),
     spotNorthOfReference("worst-emoji", "Kape ☕ at Pandesal ni Mang Totoy", "Bakery", 3.9, 2_400.0),
     spotNorthOfReference("worst-symbols", "100% Pure Ube (Halo-Halo) #1 & More!", "Dessert", 4.95, 12_449.0),

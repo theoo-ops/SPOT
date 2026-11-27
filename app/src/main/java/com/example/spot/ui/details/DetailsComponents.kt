@@ -12,6 +12,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -23,17 +25,22 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -43,6 +50,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -59,6 +67,7 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -78,63 +87,81 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
-import androidx.core.view.WindowCompat
+import com.google.android.gms.maps.GoogleMapOptions
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.MapStyleOptions
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.MapProperties
+import com.google.maps.android.compose.MapUiSettings
+import com.google.maps.android.compose.MarkerComposable
+import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 import com.example.spot.R
 import com.example.spot.location.Distance
-import com.example.spot.ui.components.SpotImage
+import com.example.spot.ui.explore.MutedMapStyle
+import com.example.spot.ui.explore.SpotPin
+import com.example.spot.ui.place.StarPicker
 import com.example.spot.ui.motion.LocalAnimationsEnabled
 import com.example.spot.ui.motion.rememberPressScale
 import com.example.spot.ui.theme.StarYellow
 import kotlinx.coroutines.launch
 import java.util.Locale
 
+private const val HeroZoom = 16f
+
 /** Same side margin for the details and the pinned buttons. */
 internal val ContentMargin = 24.dp
 
 // ---------- Hero ----------
 
-/** Photo cropped to fill, edge to edge behind the status bar, straight bottom edge. The scrim is pinned (see [TopScrim]). */
-@Composable
-internal fun DetailsHero(photoUrl: String?, height: Dp, statusTop: Dp, modifier: Modifier = Modifier) {
-    SpotImage(
-        url = photoUrl,
-        modifier = modifier.fillMaxWidth().height(height),
-        contentDescription = null, // decorative here; the viewer describes it
-    ) {
-        // Loading, broken URL or no photo: the same blush placeholder as the list thumbnails,
-        // its icon centered below the status bar.
-        Box(
-            Modifier.matchParentSize().background(MaterialTheme.colorScheme.primaryContainer).padding(top = statusTop),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_restaurant),
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary.copy(alpha = 0.6f),
-                modifier = Modifier.size(72.dp),
-            )
-        }
-    }
-}
-
 /**
- * Subtle dark fade behind the status bar and the two circle buttons, pinned so it stays under the
- * white status bar icons while the photo scrolls. Exactly the top bar's height: never over the text.
+ * Where the place is: a still map (Lite mode, a picture, no gestures) edge to edge behind the status bar,
+ * with the place's pin. Get Directions and the Explore Map are where the map can be used.
  */
 @Composable
-internal fun TopScrim(height: Dp, modifier: Modifier = Modifier) {
+internal fun DetailsHero(spot: SpotDetails, height: Dp, modifier: Modifier = Modifier) {
+    val description = stringResource(R.string.details_cd_map, spot.name)
     Box(
         modifier
             .fillMaxWidth()
             .height(height)
-            .background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = 0.40f), Color.Transparent))),
-    )
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .clearAndSetSemantics { contentDescription = description },
+    ) {
+        if (!LocalInspectionMode.current) { // previews can't draw Google Maps
+            val point = LatLng(spot.latitude, spot.longitude)
+            val camera = rememberCameraPositionState(key = spot.id) { position = CameraPosition.fromLatLngZoom(point, HeroZoom) }
+            LaunchedEffect(point) { camera.position = CameraPosition.fromLatLngZoom(point, HeroZoom) } // after "Change location"
+            GoogleMap(
+                modifier = Modifier.matchParentSize(),
+                cameraPositionState = camera,
+                googleMapOptionsFactory = { GoogleMapOptions().liteMode(true) },
+                properties = remember { MapProperties(mapStyleOptions = MapStyleOptions(MutedMapStyle)) },
+                uiSettings = remember { MapUiSettings(mapToolbarEnabled = false, zoomControlsEnabled = false) },
+                onMapClick = {}, // Lite mode would otherwise open the Google Maps app on a tap
+                // The status bar covers the top: center the pin in the part that shows.
+                contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
+            ) {
+                MarkerComposable(spot.id, state = rememberUpdatedMarkerState(point), onClick = { true }) { SpotPin(selected = true) }
+            }
+        }
+    }
 }
 
 // ---------- Body ----------
 
 @Composable
-internal fun DetailsBody(spot: SpotDetails, modifier: Modifier = Modifier) {
+internal fun DetailsBody(
+    spot: SpotDetails,
+    modifier: Modifier = Modifier,
+    myStars: Int? = null,
+    rating: Boolean = false,
+    isMine: Boolean = false,
+    onRate: (Int) -> Unit = {},
+    onEdit: () -> Unit = {},
+    onRemove: () -> Unit = {},
+) {
     Column(modifier.fillMaxWidth().padding(horizontal = ContentMargin).padding(top = 24.dp, bottom = 24.dp)) {
         Text(
             text = spot.name,
@@ -154,6 +181,65 @@ internal fun DetailsBody(spot: SpotDetails, modifier: Modifier = Modifier) {
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
             spot.hours?.let { InfoRow(painterResource(R.drawable.ic_schedule), stringResource(R.string.details_hours), it) }
             spot.address?.let { InfoRow(painterResource(R.drawable.ic_explore), stringResource(R.string.details_location), it) }
+        }
+        Spacer(Modifier.height(24.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+        Spacer(Modifier.height(16.dp))
+        YourRating(myStars, rating, onRate)
+        if (isMine) {
+            Spacer(Modifier.height(16.dp))
+            OwnerRow(onEdit, onRemove)
+        }
+    }
+}
+
+/** "Your rating" and five 48dp stars; the stars you tap show at once while they save. */
+@Composable
+private fun YourRating(myStars: Int?, saving: Boolean, onRate: (Int) -> Unit) {
+    Column {
+        Text(
+            stringResource(R.string.details_your_rating),
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(if (myStars == null) R.string.details_rate_hint else R.string.details_rate_change),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        Spacer(Modifier.height(4.dp))
+        // Changing to the same stars again does nothing, so tapping the current star never clears a saved rating.
+        StarPicker(stars = myStars, onStars = { if (it != myStars) onRate(it) }, enabled = !saving, modifier = Modifier.offset(x = (-12).dp))
+    }
+}
+
+/** Only for the person who added the place. */
+@Composable
+private fun OwnerRow(onEdit: () -> Unit, onRemove: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            stringResource(R.string.details_you_added),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        TextButton(onClick = onEdit, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(Icons.Outlined.Edit, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.details_edit))
+        }
+        TextButton(onClick = onRemove, modifier = Modifier.heightIn(min = 48.dp)) {
+            Icon(Icons.Outlined.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+            Text(stringResource(R.string.details_remove), color = MaterialTheme.colorScheme.error)
         }
     }
 }
@@ -232,10 +318,8 @@ private fun InfoRow(icon: Painter, label: String, value: String) {
 
 @Composable
 internal fun DetailsActions(
-    hasPhoto: Boolean,
     showTopDivider: Boolean,
     onGetDirections: () -> Unit,
-    onViewPhotos: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
@@ -260,23 +344,6 @@ internal fun DetailsActions(
                 Icon(painterResource(R.drawable.ic_navigation), contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.details_directions), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
-            }
-            if (hasPhoto) { // no photo: nothing to view, so no button
-                val photos = remember { MutableInteractionSource() }
-                val photosScale = rememberPressScale(photos)
-                OutlinedButton(
-                    onClick = onViewPhotos,
-                    shape = CircleShape,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.primary),
-                    interactionSource = photos,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp)
-                        .graphicsLayer { scaleX = photosScale.value; scaleY = photosScale.value },
-                ) {
-                    Icon(painterResource(R.drawable.ic_photo_camera), contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.details_view_photos), style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold))
-                }
             }
         }
     }
@@ -389,46 +456,6 @@ internal fun NotFoundContent(onBack: () -> Unit, modifier: Modifier = Modifier) 
         )
         Spacer(Modifier.height(20.dp))
         OutlinedButton(onClick = onBack, shape = CircleShape) { Text(stringResource(R.string.details_go_back)) }
-    }
-}
-
-// ---------- Photo viewer ----------
-
-/** Full screen on black, photo fitted (never cropped). Back or the X closes it. */
-@Composable
-internal fun PhotoViewer(photoUrl: String, name: String, onDismiss: () -> Unit) {
-    Dialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-    ) {
-        val window = (LocalView.current.parent as? DialogWindowProvider)?.window
-        LaunchedEffect(window) {
-            window?.let {
-                WindowCompat.getInsetsController(it, it.decorView).apply {
-                    isAppearanceLightStatusBars = false
-                    isAppearanceLightNavigationBars = false
-                }
-            }
-        }
-        Box(Modifier.fillMaxSize().background(Color.Black)) {
-            SpotImage(
-                url = photoUrl,
-                contentDescription = stringResource(R.string.details_cd_photo, name),
-                contentScale = ContentScale.Fit,
-                modifier = Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing),
-            ) {
-                // Loading or failed: a dim fork and knife on the black.
-                Icon(
-                    painter = painterResource(R.drawable.ic_restaurant),
-                    contentDescription = null,
-                    tint = Color.White.copy(alpha = 0.4f),
-                    modifier = Modifier.align(Alignment.Center).size(72.dp),
-                )
-            }
-            IconButton(onClick = onDismiss, modifier = Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(4.dp)) {
-                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.details_close_photo), tint = Color.White)
-            }
-        }
     }
 }
 

@@ -52,7 +52,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.spot.R
-import com.example.spot.ui.components.SpotImage
+import com.example.spot.ui.components.SpotThumbnail
 import com.example.spot.ui.components.RatingLabel
 import com.example.spot.ui.motion.PressMotion
 import com.example.spot.ui.motion.rememberPressScale
@@ -224,6 +224,34 @@ internal fun PillButton(
     }
 }
 
+// ---------- Add a place ----------
+
+/** The end of the list: places come from users, so this is where SPOT grows. */
+@Composable
+internal fun AddPlaceCard(onAddPlace: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(CardShape)
+            .background(MaterialTheme.colorScheme.primaryContainer)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+    ) {
+        Text(
+            stringResource(R.string.home_add_place_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+        Spacer(Modifier.height(2.dp))
+        Text(
+            stringResource(R.string.home_add_place_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+        Spacer(Modifier.height(12.dp))
+        PillButton(stringResource(R.string.home_add_place), onClick = onAddPlace, iconRes = R.drawable.ic_place)
+    }
+}
+
 // ---------- Section header ----------
 
 @Composable
@@ -269,7 +297,7 @@ internal fun SpotCard(spot: SpotItem, onClick: () -> Unit, modifier: Modifier = 
             .padding(12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SpotPhoto(spot.photoUrl, Modifier.size(64.dp))
+        SpotThumbnail(Modifier.size(64.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
@@ -297,12 +325,6 @@ internal fun SpotCard(spot: SpotItem, onClick: () -> Unit, modifier: Modifier = 
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
-}
-
-/** Photo from its URL, or the fork-and-knife placeholder while loading, on error, and when there is none. */
-@Composable
-internal fun SpotPhoto(photoUrl: String?, modifier: Modifier = Modifier) {
-    SpotImage(photoUrl, modifier.clip(RoundedCornerShape(12.dp)))
 }
 
 /** Static (no shimmer: Home is seen constantly and a loop would be noise). */

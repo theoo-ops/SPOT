@@ -217,6 +217,7 @@ internal fun PinCard(
     onRemove: () -> Unit,
     onOpenSpot: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onAddPlace: () -> Unit = {},
 ) {
     val shape = RoundedCornerShape(16.dp)
     Surface(
@@ -300,6 +301,7 @@ internal fun PinCard(
             }
             Spacer(Modifier.height(4.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(0.dp)) {
+                PinAction(painterResource(R.drawable.ic_place), R.string.pin_add_place, onClick = onAddPlace)
                 PinAction(painterResource(R.drawable.ic_content_copy), R.string.pin_copy, onClick = onCopy)
                 PinAction(rememberVectorPainter(Icons.Filled.Share), R.string.pin_share, onClick = onShare)
                 PinAction(

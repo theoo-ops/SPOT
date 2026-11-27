@@ -5,33 +5,44 @@ import com.example.spot.data.SearchMatching
 import com.example.spot.data.model.FoodSpot
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.update
 
 /**
- * In-memory stand-in for the real backend.
+ * In-memory stand-in for the real backend (previews, tests, DebugData).
  * @param latencyMs simulated network delay; raise it (e.g. 1500) to see Home's loading state.
  */
 class FakeFoodSpotRepository(
-    private val spots: List<FoodSpot> = SeedFoodSpots,
+    spots: List<FoodSpot> = SeedFoodSpots,
     private val latencyMs: Long = 0,
 ) : FoodSpotRepository {
+    private val state = MutableStateFlow(spots)
 
     override fun observeSpots(): Flow<List<FoodSpot>> = flow {
         if (latencyMs > 0) delay(latencyMs)
-        emit(spots)
+        emitAll(state)
     }
 
-    override suspend fun getSpot(id: String): FoodSpot? = spots.firstOrNull { it.id == id }
+    override suspend fun getSpot(id: String): FoodSpot? = state.value.firstOrNull { it.id == id }
 
     override suspend fun search(query: String, category: String?): List<FoodSpot> {
         if (latencyMs > 0) delay(latencyMs)
-        return spots.filter { (category == null || it.category == category) && SearchMatching.matches(it, query) }
+        return state.value.filter { (category == null || it.category == category) && SearchMatching.matches(it, query) }
     }
+
+    /** Adds the spot, or replaces the one with the same id (InMemoryPlaceRepository). */
+    fun put(spot: FoodSpot) = state.update { list ->
+        if (list.any { it.id == spot.id }) list.map { if (it.id == spot.id) spot else it } else list + spot
+    }
+
+    fun delete(id: String) = state.update { list -> list.filterNot { it.id == id } }
 }
 
 /**
- * PLACEHOLDER coordinates, laid out around FakeUserLocationProvider.DefaultPoint
- * (13.7840, 121.0740) so the distances come out as in the mockup. Replace with real ones.
+ * Preview and test data only: never shown to users (the app's places come from Firestore, logged by
+ * users). Laid out around SpotGeo.ReferencePoint so the distances look realistic.
  */
 val SeedFoodSpots = listOf(
     FoodSpot(
@@ -59,7 +70,6 @@ val SeedFoodSpots = listOf(
         latitude = 13.78720, longitude = 121.07727, // ~500 m NE
         address = "Alangilan, Batangas City", hours = "11:00 AM – 11:00 PM",
     ),
-    // Invented
     FoodSpot(
         id = "lola-nenas", name = "Lola Nena's Lutong Bahay", category = "Karinderya", rating = 4.3,
         latitude = 13.77984, longitude = 121.06975, // ~650 m SW

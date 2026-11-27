@@ -90,6 +90,7 @@ import kotlinx.coroutines.launch
 fun ExploreMapRoute(
     onBack: () -> Unit,
     onOpenDetails: (String) -> Unit,
+    onAddPlaceAt: (Double, Double) -> Unit,
     viewModel: ExploreViewModel = viewModel(factory = ExploreViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -157,6 +158,7 @@ fun ExploreMapRoute(
         onSpotSelect = viewModel::selectSpot,
         onClearSelection = viewModel::clearSelection,
         onOpenDetails = onOpenDetails,
+        onAddPlaceAt = onAddPlaceAt,
         onRequestPermission = requestPermission,
         onOpenAppSettings = { context.startActivity(LocationPermissions.appSettingsIntent(context)) },
         onOpenLocationSettings = { context.startActivity(LocationPermissions.locationSettingsIntent()) },
@@ -219,6 +221,7 @@ fun ExploreMapScreen(
     onTurnOnLocationForPin: () -> Unit = {},
     onCopyPin: (Pin) -> Unit = {},
     onSharePin: (Pin) -> Unit = {},
+    onAddPlaceAt: (Double, Double) -> Unit = { _, _ -> },
 ) {
     val animate = LocalAnimationsEnabled.current
     val scope = rememberCoroutineScope()
@@ -492,6 +495,7 @@ fun ExploreMapScreen(
                             onMoveHere = onPinMyLocation,
                             onRemove = { onRemovePin(pin) },
                             onOpenSpot = onOpenDetails,
+                            onAddPlace = { onAddPlaceAt(pin.latitude, pin.longitude) },
                         )
                     }
                 }
@@ -579,7 +583,7 @@ private suspend fun CameraPositionState.moveOrAnimate(update: CameraUpdate, anim
 internal fun GeoPoint.toLatLng() = LatLng(latitude, longitude)
 
 /** Light, muted style: fewer POIs and transit labels so the burgundy pins stand out. */
-private const val MutedMapStyle = """[
+internal const val MutedMapStyle = """[
   {"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]},
   {"featureType":"poi.business","stylers":[{"visibility":"off"}]},
   {"featureType":"transit","stylers":[{"visibility":"off"}]},

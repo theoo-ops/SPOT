@@ -46,6 +46,7 @@ fun SearchRoute(
     onFocusRequestHandled: () -> Unit,
     onBack: () -> Unit,
     onOpenDetails: (String) -> Unit,
+    onAddPlace: (String?) -> Unit,
     viewModel: SearchViewModel = viewModel(factory = SearchViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -60,6 +61,7 @@ fun SearchRoute(
         onCategorySelect = viewModel::selectCategory,
         onBack = onBack,
         onOpenDetails = onOpenDetails,
+        onAddPlace = onAddPlace,
     )
 }
 
@@ -75,6 +77,7 @@ fun SearchScreen(
     onBack: () -> Unit,
     onOpenDetails: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onAddPlace: (String?) -> Unit = {},
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val focusRequester = remember { FocusRequester() }
@@ -147,6 +150,7 @@ fun SearchScreen(
                             focusRequester.requestFocus()
                         },
                         onShowAll = { onCategorySelect(null) },
+                        onAddPlace = { onAddPlace(state.query.trim().ifEmpty { null }) },
                     )
                 }
 

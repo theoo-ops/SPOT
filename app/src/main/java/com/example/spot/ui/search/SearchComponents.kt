@@ -30,6 +30,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -154,6 +155,7 @@ internal fun NoResults(
     onClearQuery: () -> Unit,
     onShowAll: () -> Unit,
     modifier: Modifier = Modifier,
+    onAddPlace: () -> Unit = {},
 ) {
     val trimmed = query.trim()
     Column(modifier.fillMaxWidth().padding(vertical = 40.dp, horizontal = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -187,6 +189,16 @@ internal fun NoResults(
         when {
             trimmed.isNotEmpty() -> PillButton(stringResource(R.string.search_empty_action), onClick = onClearQuery)
             category != null -> PillButton(stringResource(R.string.home_empty_action), onClick = onShowAll)
+        }
+        // Not on SPOT yet? The user can add it, with what they typed as its name.
+        Spacer(Modifier.height(8.dp))
+        TextButton(onClick = onAddPlace, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(
+                if (trimmed.isNotEmpty()) stringResource(R.string.search_empty_add, trimmed) else stringResource(R.string.home_add_place),
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

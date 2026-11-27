@@ -28,6 +28,7 @@ fun HomeRoute(
     onViewMapClick: () -> Unit,
     onSeeAllClick: () -> Unit,
     onSpotClick: (String) -> Unit,
+    onAddPlace: () -> Unit,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -39,6 +40,7 @@ fun HomeRoute(
         onViewMapClick = onViewMapClick,
         onSeeAllClick = onSeeAllClick,
         onSpotClick = onSpotClick,
+        onAddPlace = onAddPlace,
     )
 }
 
@@ -53,6 +55,7 @@ fun HomeScreen(
     onSeeAllClick: () -> Unit,
     onSpotClick: (String) -> Unit,
     modifier: Modifier = Modifier,
+    onAddPlace: () -> Unit = {},
 ) {
     val itemPadding = Modifier.padding(horizontal = Gutter)
 
@@ -103,6 +106,11 @@ fun HomeScreen(
 
             else -> items(state.spots, key = { "spot-${it.id}" }, contentType = { "spot" }) { spot ->
                 SpotCard(spot, onClick = { onSpotClick(spot.id) }, modifier = itemPadding)
+            }
+        }
+        if (!state.isLoading) {
+            item(key = "add-place", contentType = "add-place") {
+                AddPlaceCard(onAddPlace, itemPadding.padding(top = 8.dp))
             }
         }
     }

@@ -18,8 +18,6 @@ datastore = "1.2.1"
 # Firebase BoM 35.2.0 picks matching versions of every Firebase library (Firestore below).
 firebaseBom = "35.2.0"
 googleServices = "4.6.0"
-# 3.4.0: newest Coil built for Kotlin 2.3 (3.5+ pulls in the Kotlin 2.4 stdlib, which this project's 2.2.10 cannot read).
-coil = "3.4.0"
 # Credential Manager (Google sign-in). 1.6.0 is the newest stable (April 2026); built with Kotlin 2.1.
 credentials = "1.6.0"
 # Sign in with Google credential types (GetSignInWithGoogleOption, GoogleIdTokenCredential).
@@ -56,8 +54,6 @@ firebase-auth = { group = "com.google.firebase", name = "firebase-auth", version
 androidx-credentials = { group = "androidx.credentials", name = "credentials", version.ref = "credentials" }
 androidx-credentials-play-services-auth = { group = "androidx.credentials", name = "credentials-play-services-auth", version.ref = "credentials" }
 googleid = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleId" }
-coil-compose = { group = "io.coil-kt.coil3", name = "coil-compose", version.ref = "coil" }
-coil-network-okhttp = { group = "io.coil-kt.coil3", name = "coil-network-okhttp", version.ref = "coil" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 androidx-junit = { group = "androidx.test.ext", name = "junit", version.ref = "junitVersion" }
 androidx-espresso-core = { group = "androidx.test.espresso", name = "espresso-core", version.ref = "espressoCore" }

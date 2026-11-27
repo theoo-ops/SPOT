@@ -2,20 +2,29 @@ package com.example.spot.data.remote
 
 import com.example.spot.data.model.FoodSpot
 
-/** The "establishments" collection: one document per spot, edited by hand in the Firebase console. */
+/**
+ * The "establishments" collection: one document per place, logged by users in the app
+ * (see FirestorePlaceRepository). firebase/firestore.rules checks every write.
+ */
 object Establishments {
     const val Collection = "establishments"
 
     const val Name = "name"               // text, required
     const val Category = "category"       // text, required
-    const val Rating = "rating"           // number 0–5, optional (missing = "New")
-    const val ReviewCount = "reviewCount" // whole number ≥ 0, optional
+    const val RatingSum = "ratingSum"     // whole number ≥ 0: the sum of every user's stars (missing = 0)
+    const val RatingCount = "ratingCount" // whole number ≥ 0: how many users rated it (missing = 0, "New")
     const val Latitude = "latitude"       // number -90–90, required
     const val Longitude = "longitude"     // number -180–180, required
     const val Address = "address"         // text, optional
     const val Hours = "hours"             // text, optional
-    const val PhotoUrl = "photoUrl"       // text starting with https://, optional
-    const val IsActive = "isActive"       // true/false, required; false hides the spot
+    const val IsActive = "isActive"       // true/false, required; false hides the spot (also how "Remove" works)
+    const val CreatedBy = "createdBy"     // text: uid of the user who logged it
+    const val CreatedAt = "createdAt"     // timestamp, set by the server
+    const val UpdatedAt = "updatedAt"     // timestamp, set by the server on every edit
+
+    /** establishments/{id}/ratings/{uid} = { stars: 1–5, updatedAt }: one rating per user. */
+    const val Ratings = "ratings"
+    const val Stars = "stars"
 }
 
 sealed interface EstablishmentParse {
@@ -42,14 +51,18 @@ object EstablishmentMapper {
 
         val name = reader.text(Establishments.Name, required = true)
         val category = reader.text(Establishments.Category, required = true)
-        val rating = reader.number(Establishments.Rating, required = false, range = 0.0..5.0)
-        val reviewCount = reader.wholeNumber(Establishments.ReviewCount)
+        val ratingSum = reader.wholeNumber(Establishments.RatingSum) ?: 0
+        val ratingCount = reader.wholeNumber(Establishments.RatingCount) ?: 0
         val latitude = reader.number(Establishments.Latitude, required = true, range = -90.0..90.0)
         val longitude = reader.number(Establishments.Longitude, required = true, range = -180.0..180.0)
         val address = reader.text(Establishments.Address, required = false)
         val hours = reader.text(Establishments.Hours, required = false)
-        val photoUrl = reader.httpsUrl(Establishments.PhotoUrl)
+        val createdBy = reader.text(Establishments.CreatedBy, required = false)
         val isActive = reader.flag(Establishments.IsActive)
+        // Every rating is 1–5 stars, so the sum must lie between count and 5 × count.
+        if (problems.isEmpty() && ratingSum.toLong() !in ratingCount.toLong()..ratingCount * 5L) {
+            problems += "${Establishments.RatingSum} is $ratingSum, impossible for ${Establishments.RatingCount} $ratingCount"
+        }
 
         if (problems.isNotEmpty()) return EstablishmentParse.Invalid(problems.joinToString("; "))
         if (isActive != true) return EstablishmentParse.Inactive
@@ -58,13 +71,13 @@ object EstablishmentMapper {
                 id = id,
                 name = name!!,
                 category = category!!,
-                rating = rating,
+                rating = if (ratingCount > 0) ratingSum.toDouble() / ratingCount else null,
                 latitude = latitude!!,
                 longitude = longitude!!,
                 address = address.orEmpty(),
                 hours = hours.orEmpty(),
-                photoUrl = photoUrl,
-                reviewCount = reviewCount,
+                reviewCount = ratingCount.takeIf { it > 0 },
+                createdBy = createdBy,
             ),
         )
     }
@@ -90,18 +103,6 @@ object EstablishmentMapper {
             is Number -> value.toDouble().takeIf { it.isFinite() && it >= 0 && it == Math.floor(it) && it <= Int.MAX_VALUE }?.toInt()
                 ?: problem("$key is $value, not a whole number of 0 or more")
             else -> wrongType(key, "a whole number", value)
-        }
-
-        fun httpsUrl(key: String): String? = when (val value = data[key]) {
-            null -> null
-            is String -> value.trim().let { url ->
-                when {
-                    url.isEmpty() -> null
-                    url.startsWith("https://", ignoreCase = true) && url.length > "https://".length -> url
-                    else -> problem("$key must start with https://")
-                }
-            }
-            else -> wrongType(key, "text", value)
         }
 
         fun flag(key: String): Boolean? = when (val value = data[key]) {

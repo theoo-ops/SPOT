@@ -50,7 +50,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.spot.R
 import com.example.spot.ui.home.PillButton
-import com.example.spot.ui.home.SpotPhoto
+import com.example.spot.ui.components.SpotThumbnail
 import com.example.spot.ui.motion.PressMotion
 import com.example.spot.ui.motion.rememberPressScale
 import kotlinx.coroutines.delay
@@ -90,7 +90,7 @@ internal fun SavedSpotCard(item: SavedItem, onClick: () -> Unit, onRemove: () ->
             .padding(start = 12.dp, top = 12.dp, bottom = 12.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        SpotPhoto(item.photoUrl, Modifier.size(64.dp))
+        SpotThumbnail(Modifier.size(64.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(
