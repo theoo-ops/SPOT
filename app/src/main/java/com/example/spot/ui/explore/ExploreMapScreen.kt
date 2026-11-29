@@ -590,9 +590,11 @@ private suspend fun CameraPositionState.moveOrAnimate(update: CameraUpdate, anim
 internal fun GeoPoint.toLatLng() = LatLng(latitude, longitude)
 
 /**
- * Light, muted style for every map in SPOT. Landmarks, schools, parks and churches keep their labels, so
- * people can tell where a spot is ("beside the church"). Shops and restaurants are hidden: Google's food
- * icons would compete with SPOT's own pins. Later rules win, so the labels go off first, then four come back.
+ * Light, muted style for every map in SPOT. The places people give directions by keep their labels
+ * ("beside the church", "across from the city hall", "near the jeep terminal"): landmarks, schools, parks,
+ * churches, hospitals, government offices, sports places and bus/jeep terminals. Shops and restaurants are
+ * hidden: Google's food icons would compete with SPOT's own pins. Later rules win, so the labels go off
+ * first, then these come back; transit lines stay off and only the terminals return.
  */
 internal const val MutedMapStyle = """[
   {"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]},
@@ -600,7 +602,11 @@ internal const val MutedMapStyle = """[
   {"featureType":"poi.school","elementType":"labels","stylers":[{"visibility":"on"}]},
   {"featureType":"poi.park","elementType":"labels","stylers":[{"visibility":"on"}]},
   {"featureType":"poi.place_of_worship","elementType":"labels","stylers":[{"visibility":"on"}]},
+  {"featureType":"poi.medical","elementType":"labels","stylers":[{"visibility":"on"}]},
+  {"featureType":"poi.government","elementType":"labels","stylers":[{"visibility":"on"}]},
+  {"featureType":"poi.sports_complex","elementType":"labels","stylers":[{"visibility":"on"}]},
   {"featureType":"poi.business","stylers":[{"visibility":"off"}]},
   {"featureType":"transit","stylers":[{"visibility":"off"}]},
+  {"featureType":"transit.station.bus","elementType":"labels","stylers":[{"visibility":"on"}]},
   {"elementType":"geometry","stylers":[{"saturation":-30},{"lightness":10}]}
 ]"""
