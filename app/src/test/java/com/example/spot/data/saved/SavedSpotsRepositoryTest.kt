@@ -1,8 +1,10 @@
 package com.example.spot.data.saved
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.datastore.preferences.core.edit
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -10,6 +12,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +31,8 @@ class SavedSpotsRepositoryTest {
         val ds = PreferenceDataStoreFactory.create(
             migrations = if (migrate) listOf(LegacySavedIdsMigration) else emptyList(),
             scope = scope,
-            produceFile = { folder.root.resolve(name) },
+            // Okio storage: on a Windows PC the default File storage can't overwrite its file in a unit test.
+            storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) { folder.root.resolve(name).toOkioPath() },
         )
         return ds to scope
     }

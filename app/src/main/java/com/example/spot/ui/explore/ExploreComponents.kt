@@ -42,8 +42,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.LocalDensity
+import com.google.android.gms.maps.model.LatLng
+import com.google.maps.android.compose.MarkerComposable
+import com.google.maps.android.compose.rememberUpdatedMarkerState
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
@@ -116,6 +123,43 @@ internal fun UserDot() {
             .clip(CircleShape).background(UserBlue),
     )
 }
+
+/**
+ * A spot's name, hung just under its pin: its own marker anchored at its top centre, on the spot's point
+ * (where the pin's tip is), so it needs no measuring. Under every pin (zIndex 0.5), and silent for TalkBack:
+ * the pin already says the name. Only shown from [ExploreMotion.NameZoom] in, where names have room.
+ */
+@Composable
+internal fun SpotNameMarker(id: String, name: String, position: LatLng, alpha: Float = 1f, onClick: () -> Boolean) {
+    MarkerComposable(
+        "name-$id", name,
+        state = rememberUpdatedMarkerState(position),
+        contentDescription = "",
+        alpha = alpha,
+        anchor = Offset(0.5f, 0f),
+        zIndex = 0.5f,
+        onClick = { onClick() },
+    ) { SpotNameLabel(name) }
+}
+
+/** Dark burgundy text with a white halo, like the map's own labels: readable over roads, parks and water. */
+@Composable
+internal fun SpotNameLabel(name: String) {
+    val haloPx = with(LocalDensity.current) { 3.dp.toPx() }
+    val style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold, textAlign = TextAlign.Center)
+    Box(Modifier.widthIn(max = NameMaxWidth)) {
+        Text(
+            name,
+            style = style.copy(drawStyle = Stroke(width = haloPx, join = StrokeJoin.Round)),
+            color = Color.White,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Text(name, style = style, color = BurgundyDeep, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+private val NameMaxWidth = 120.dp
 
 internal val UserHaloFill = UserBlue.copy(alpha = 0.15f)
 internal val UserHaloStroke = UserBlue.copy(alpha = 0.4f)
@@ -305,4 +349,7 @@ object ExploreMotion {
     const val CalloutMs = 140
     const val CalloutStartScale = 0.9f
     const val CameraZoom = 16f
+
+    /** Spot names show under the pins from this zoom in (street level); further out they would pile up. */
+    const val NameZoom = 15f
 }

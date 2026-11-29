@@ -123,7 +123,7 @@
     <string name="help_q_distance">Why don’t I see distances?</string>
     <string name="help_a_distance">SPOT shows distances only when it knows your precise location. If location is off or set to approximate, it hides them instead of showing wrong numbers. Check App Settings to turn on precise location.</string>
     <string name="help_q_directions">How do directions work?</string>
-    <string name="help_a_directions">Tap Get Directions on a spot’s page. SPOT opens your maps app with the route from where you are. SPOT itself doesn’t give turn-by-turn directions.</string>
+    <string name="help_a_directions">Tap Get Directions on a spot’s page. SPOT shows the route from where you are, by car or on foot, with each turn and the time it takes. Without location, it starts from your pin. The route updates as you go. For spoken turn-by-turn directions, tap Open in Google Maps.</string>
     <string name="help_q_missing">Why is a spot missing?</string>
     <string name="help_a_missing">SPOT lists spots around Golden Country Homes and BatStateU Alangilan. Places on SPOT are added by its users, so it may simply not be on SPOT yet: tap Add a place at the bottom of Home and add it. A category chip or a search can also hide it: tap All and clear the search. A saved spot that’s no longer listed drops off your Saved list.</string>
     <string name="help_contact_body">Still stuck? Send us a message and we’ll get back to you.</string>
@@ -148,6 +148,36 @@
     <string name="details_cd_unrated">New, no ratings yet</string>
     <string name="details_directions">Get Directions</string>
     <string name="details_no_maps_app">No maps app found.</string>
+
+    <!-- Directions (inside SPOT) -->
+    <string name="directions_title">Directions to</string>
+    <string name="directions_map_description">Map with the route to %1$s</string>
+    <string name="directions_mode_drive">Drive</string>
+    <string name="directions_mode_walk">Walk</string>
+    <string name="directions_from_location">From your location</string>
+    <string name="directions_from_pin">From your pin</string>
+    <string name="directions_from_approximate">From your approximate location, so the start may be off</string>
+    <string name="directions_rerouting">Updating the route…</string>
+    <string name="directions_finding">Finding a route…</string>
+    <string name="directions_locating">Finding your location…</string>
+    <string name="directions_need_location">Directions start from where you are. Turn on location, or drop a pin on the Explore Map to start from there.</string>
+    <string name="directions_services_off">Your phone’s location is off. Turn it on to get directions.</string>
+    <string name="directions_offline">You’re offline. Directions need the internet.</string>
+    <string name="directions_no_driving_route">There’s no driving route to this spot. Try walking.</string>
+    <string name="directions_no_walking_route">There’s no walking route to this spot. Try driving.</string>
+    <string name="directions_not_available">Directions aren’t available in SPOT right now. Open the route in Google Maps instead.</string>
+    <string name="directions_failed">Couldn’t get directions. Try again.</string>
+    <string name="directions_open_google_maps">Open in Google Maps</string>
+    <string name="directions_steps">Steps</string>
+    <string name="directions_steps_title">Steps to %1$s</string>
+    <string name="directions_in">In %1$s</string>
+    <string name="directions_head_out">Head out</string>
+    <string name="directions_continue">Continue</string>
+    <string name="directions_arrive_at">Arrive at %1$s</string>
+    <string name="directions_arrived_title">You’ve arrived</string>
+    <string name="directions_arrived_body">%1$s should be right here.</string>
+    <string name="directions_done">Done</string>
+    <string name="directions_cd_overview">Show the whole route</string>
     <string name="details_loading">Loading spot details</string>
     <string name="details_not_found_title">This spot isn’t available</string>
     <string name="details_not_found_body">It may have been removed, or the link is out of date.</string>

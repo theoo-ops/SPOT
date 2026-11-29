@@ -18,6 +18,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.example.spot.ui.connectivity.ConnectivityFrame
 import com.example.spot.ui.details.DetailsRoute
+import com.example.spot.ui.directions.DirectionsRoute
 import com.example.spot.ui.explore.ExploreMapRoute
 import com.example.spot.ui.home.HomeRoute
 import com.example.spot.ui.place.PlaceFormRoute
@@ -38,7 +39,9 @@ object SpotRoutes {
     const val Help = "help"
     const val AddPlace = "place/add?lat={lat}&lng={lng}&name={name}"
     const val EditPlace = "place/edit/{id}"
+    const val Directions = "directions/{id}"
     fun details(id: String) = "details/$id"
+    fun directions(id: String) = "directions/$id"
 
     /** Add a place: at a point (the pin) it skips the map step; [name] pre-fills the name (from Search). */
     fun addPlace(latitude: Double? = null, longitude: Double? = null, name: String? = null) = buildString {
@@ -147,10 +150,19 @@ fun SpotNavHost(navController: NavHostController, modifier: Modifier = Modifier)
                 DetailsRoute(
                     onBack = { navController.popBackStack() },
                     onEdit = { id -> navController.navigate(SpotRoutes.editPlace(id)) { launchSingleTop = true } },
+                    onDirections = { id -> navController.navigate(SpotRoutes.directions(id)) { launchSingleTop = true } },
                     message = message?.let { name -> PlaceMessage.entries.firstOrNull { it.name == name } },
                     onMessageShown = { entry.savedStateHandle[SpotRoutes.PlaceMessageKey] = null },
                 )
             }
+        }
+
+        // Get Directions: the route inside SPOT ("Open in Google Maps" is still there for turn-by-turn voice).
+        composable(
+            route = SpotRoutes.Directions,
+            arguments = listOf(navArgument("id") { type = NavType.StringType }),
+        ) {
+            TabSurface { DirectionsRoute(onBack = { navController.popBackStack() }) }
         }
 
         // Add a place and Edit place: one form. Saving opens (or returns to) the place's Details with a message.

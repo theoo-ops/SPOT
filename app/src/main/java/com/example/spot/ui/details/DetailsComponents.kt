@@ -462,8 +462,9 @@ internal fun NotFoundContent(onBack: () -> Unit, modifier: Modifier = Modifier) 
 // ---------- Directions ----------
 
 /**
- * Google Maps with a route from the user's position to the spot. Falls back to any app that
- * opens the link (browser). Returns false when nothing can open it.
+ * Google Maps with a route from the user's position to the spot, for turn-by-turn voice ("Open in Google
+ * Maps" on the Directions screen). Falls back to any app that opens the link (browser). Returns false when
+ * nothing can open it.
  */
 internal fun openDirections(context: Context, latitude: Double, longitude: Double): Boolean {
     val uri = "https://www.google.com/maps/dir/?api=1&destination=$latitude,$longitude".toUri()

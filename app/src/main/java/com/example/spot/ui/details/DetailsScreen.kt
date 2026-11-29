@@ -38,7 +38,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -54,15 +53,14 @@ import kotlinx.coroutines.launch
 fun DetailsRoute(
     onBack: () -> Unit,
     onEdit: (String) -> Unit,
+    onDirections: (String) -> Unit,
     message: PlaceMessage?,
     onMessageShown: () -> Unit,
     viewModel: DetailsViewModel = viewModel(factory = DetailsViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val snackbarHost = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val noMapsApp = stringResource(R.string.details_no_maps_app)
     val resources = LocalResources.current
 
     // "Place added" and friends, handed over by the place form.
@@ -91,11 +89,7 @@ fun DetailsRoute(
         snackbarHost = snackbarHost,
         onBack = onBack,
         onToggleSaved = viewModel::toggleSaved,
-        onGetDirections = { spot ->
-            if (!openDirections(context, spot.latitude, spot.longitude)) {
-                scope.launch { snackbarHost.showSnackbar(noMapsApp) }
-            }
-        },
+        onGetDirections = { spot -> onDirections(spot.id) }, // inside SPOT
         onRate = viewModel::rate,
         onEdit = { (state as? DetailsUiState.Loaded)?.let { onEdit(it.spot.id) } },
         onRemove = viewModel::remove,
