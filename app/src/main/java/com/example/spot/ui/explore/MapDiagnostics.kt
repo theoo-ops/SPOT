@@ -1,11 +1,9 @@
 package com.example.spot.ui.explore
 
 import android.content.Context
-import android.content.pm.PackageManager
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
-import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -15,20 +13,13 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import com.example.spot.data.directions.MapsKey
 
 internal const val MapLogTag = "SPOT/Map"
 
 /** Logs a clear message when the Maps key is missing; the map would just be blank otherwise. */
 internal fun logIfMapsKeyMissing(context: Context) {
-    val pm = context.packageManager
-    val info = if (Build.VERSION.SDK_INT >= 33) {
-        pm.getApplicationInfo(context.packageName, PackageManager.ApplicationInfoFlags.of(PackageManager.GET_META_DATA.toLong()))
-    } else {
-        @Suppress("DEPRECATION")
-        pm.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
-    }
-    val key = info.metaData?.getString("com.google.android.geo.API_KEY")
-    if (key.isNullOrBlank() || key == "DEFAULT_API_KEY") {
+    if (MapsKey.read(context) == null) {
         Log.e(
             MapLogTag,
             "No Google Maps API key: the map will be blank. Add MAPS_API_KEY=<your key> to " +

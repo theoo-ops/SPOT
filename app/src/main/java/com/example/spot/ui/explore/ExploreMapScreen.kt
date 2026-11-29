@@ -28,6 +28,7 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -243,6 +244,9 @@ fun ExploreMapScreen(
         }
     }
 
+    // Recomposes only when the zoom crosses the line, not on every camera frame.
+    val showNames by remember { derivedStateOf { camera.position.zoom >= ExploreMotion.NameZoom } }
+
     var mapLoaded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         delay(MapLoadTimeoutMs)
@@ -374,14 +378,17 @@ fun ExploreMapScreen(
                 state.spots.forEach { spot ->
                     key(spot.id) {
                         val selected = spot.id == state.selected?.id
+                        val select = { onSpotSelect(spot.id); pinCardOpen = false; true } // true: no default info window
                         MarkerComposable(
                             spot.id, selected,
                             state = rememberUpdatedMarkerState(spot.position.toLatLng()),
                             title = spot.name,
                             contentDescription = spot.name,
                             zIndex = if (selected) 2f else 1f,
-                            onClick = { onSpotSelect(spot.id); pinCardOpen = false; true }, // true: no default info window
+                            onClick = { select() },
                         ) { SpotPin(selected) }
+                        // The selected spot's callout already shows its name.
+                        if (showNames && !selected) SpotNameMarker(spot.id, spot.name, spot.position.toLatLng(), onClick = select)
                     }
                 }
                 state.pin?.let { pin ->
@@ -582,9 +589,17 @@ private suspend fun CameraPositionState.moveOrAnimate(update: CameraUpdate, anim
 
 internal fun GeoPoint.toLatLng() = LatLng(latitude, longitude)
 
-/** Light, muted style: fewer POIs and transit labels so the burgundy pins stand out. */
+/**
+ * Light, muted style for every map in SPOT. Landmarks, schools, parks and churches keep their labels, so
+ * people can tell where a spot is ("beside the church"). Shops and restaurants are hidden: Google's food
+ * icons would compete with SPOT's own pins. Later rules win, so the labels go off first, then four come back.
+ */
 internal const val MutedMapStyle = """[
   {"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]},
+  {"featureType":"poi.attraction","elementType":"labels","stylers":[{"visibility":"on"}]},
+  {"featureType":"poi.school","elementType":"labels","stylers":[{"visibility":"on"}]},
+  {"featureType":"poi.park","elementType":"labels","stylers":[{"visibility":"on"}]},
+  {"featureType":"poi.place_of_worship","elementType":"labels","stylers":[{"visibility":"on"}]},
   {"featureType":"poi.business","stylers":[{"visibility":"off"}]},
   {"featureType":"transit","stylers":[{"visibility":"off"}]},
   {"elementType":"geometry","stylers":[{"saturation":-30},{"lightness":10}]}

@@ -51,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -87,7 +88,9 @@ import com.example.spot.data.places.PlaceProblem
 import com.example.spot.data.places.PlaceRules
 import com.example.spot.location.Distance
 import com.example.spot.ui.components.CategoryChip
+import com.example.spot.ui.explore.ExploreMotion
 import com.example.spot.ui.explore.MutedMapStyle
+import com.example.spot.ui.explore.SpotNameMarker
 import com.example.spot.ui.explore.SpotPin
 import com.example.spot.ui.explore.pinCoordinates
 import com.example.spot.ui.explore.toLatLng
@@ -228,6 +231,7 @@ private fun LocationStep(state: PlaceFormUiState.Ready, onBack: () -> Unit, onCo
     val camera = rememberCameraPositionState {
         position = CameraPosition.fromLatLngZoom(state.camera.toLatLng(), PickerZoom)
     }
+    val showNames by remember { derivedStateOf { camera.position.zoom >= ExploreMotion.NameZoom } }
     Column(Modifier.fillMaxSize()) {
         FormTopBar(
             title = R.string.place_pick_title,
@@ -257,6 +261,7 @@ private fun LocationStep(state: PlaceFormUiState.Ready, onBack: () -> Unit, onCo
                                 alpha = 0.6f, // context, not targets
                                 onClick = { false }, // shows the name
                             ) { SpotPin(selected = false) }
+                            if (showNames) SpotNameMarker(spot.id, spot.name, spot.location.toLatLng(), alpha = 0.6f, onClick = { false })
                         }
                     }
                 }

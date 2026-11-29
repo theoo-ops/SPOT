@@ -1,12 +1,16 @@
 package com.example.spot.data.profile
 
+import androidx.datastore.core.okio.OkioStorage
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.PreferencesSerializer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import okio.FileSystem
+import okio.Path.Companion.toOkioPath
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -48,7 +52,11 @@ class ProfileNameTest {
 
     @Test fun repositoryDefaultsToGuestAndStoresNormalised() = runBlocking {
         val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-        val repo = DataStoreProfileRepository(PreferenceDataStoreFactory.create(scope = scope) { folder.root.resolve("p.preferences_pb") })
+        val repo = DataStoreProfileRepository(PreferenceDataStoreFactory.create(
+            // Okio storage: on a Windows PC the default File storage can't overwrite its file in a unit test.
+            storage = OkioStorage(FileSystem.SYSTEM, PreferencesSerializer) { folder.root.resolve("p.preferences_pb").toOkioPath() },
+            scope = scope,
+        ))
         assertEquals("Guest", repo.displayName.first())
         repo.setDisplayName("   Marylein Orquinaza   ")
         assertEquals("Marylein Orquinaza", repo.displayName.first())
