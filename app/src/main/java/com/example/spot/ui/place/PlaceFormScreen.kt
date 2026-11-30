@@ -65,13 +65,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -89,23 +90,15 @@ import com.example.spot.data.places.PlaceRules
 import com.example.spot.location.Distance
 import com.example.spot.ui.components.CategoryChip
 import com.example.spot.ui.explore.ExploreMotion
-import com.example.spot.ui.explore.MutedMapStyle
 import com.example.spot.ui.explore.SpotNameMarker
-import com.example.spot.ui.explore.SpotPin
+import com.example.spot.ui.explore.SpotPinMarker
 import com.example.spot.ui.explore.pinCoordinates
-import com.example.spot.ui.explore.toLatLng
+import com.example.spot.ui.map.SpotMap
+import com.example.spot.ui.map.rememberSpotMapState
+import com.example.spot.location.SpotArea
 import com.example.spot.ui.motion.LocalAnimationsEnabled
 import com.example.spot.ui.motion.rememberPressScale
 import com.example.spot.ui.theme.StarYellow
-import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.MapStyleOptions
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapProperties
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.MarkerComposable
-import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlinx.coroutines.launch
 
 /** What the place form tells the screen it returns to. */
@@ -222,16 +215,16 @@ fun PlaceFormScreen(
 /**
  * The map moves under a fixed pin, so the pin's tip is always exactly the chosen point (no fiddly
  * dragging). The pin lifts while the map moves and settles when it stops. Existing spots show, so a
- * place that is already on SPOT is easy to notice.
+ * place that is already on SPOT is easy to notice. The map stays on Golden Country Homes ([SpotArea]),
+ * and Next only works with the pin inside its outline.
  */
 @Composable
 private fun LocationStep(state: PlaceFormUiState.Ready, onBack: () -> Unit, onConfirm: (Double, Double) -> Unit) {
     val animate = LocalAnimationsEnabled.current
     val scope = rememberCoroutineScope()
-    val camera = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom(state.camera.toLatLng(), PickerZoom)
-    }
-    val showNames by remember { derivedStateOf { camera.position.zoom >= ExploreMotion.NameZoom } }
+    val camera = rememberSpotMapState(state.camera, PickerZoom)
+    val showNames by remember { derivedStateOf { camera.zoom >= ExploreMotion.NameZoom } }
+    val inArea by remember { derivedStateOf { SpotArea.contains(camera.target) } }
     Column(Modifier.fillMaxSize()) {
         FormTopBar(
             title = R.string.place_pick_title,
@@ -239,31 +232,18 @@ private fun LocationStep(state: PlaceFormUiState.Ready, onBack: () -> Unit, onCo
             navigateIsBack = state.form.location != null,
         )
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (LocalInspectionMode.current) {
-                Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHigh))
-            } else {
-                GoogleMap(
-                    modifier = Modifier.fillMaxSize(),
-                    cameraPositionState = camera,
-                    contentDescription = stringResource(R.string.place_pick_map_description),
-                    properties = remember { MapProperties(mapStyleOptions = MapStyleOptions(MutedMapStyle)) },
-                    uiSettings = remember {
-                        MapUiSettings(zoomControlsEnabled = false, myLocationButtonEnabled = false, mapToolbarEnabled = false, indoorLevelPickerEnabled = false)
-                    },
-                ) {
-                    state.others.forEach { spot ->
-                        key(spot.id) {
-                            MarkerComposable(
-                                spot.id,
-                                state = rememberUpdatedMarkerState(spot.location.toLatLng()),
-                                title = spot.name,
-                                contentDescription = spot.name,
-                                alpha = 0.6f, // context, not targets
-                                onClick = { false }, // shows the name
-                            ) { SpotPin(selected = false) }
-                            if (showNames) SpotNameMarker(spot.id, spot.name, spot.location.toLatLng(), alpha = 0.6f, onClick = { false })
-                        }
-                    }
+            SpotMap(
+                state = camera,
+                modifier = Modifier.fillMaxSize(),
+                contentDescription = stringResource(R.string.place_pick_map_description),
+                lockToArea = true,
+            ) {
+                // Faded: context, not targets.
+                if (showNames) {
+                    state.others.forEach { spot -> key("name-" + spot.id) { SpotNameMarker(camera, spot.name, spot.location, alpha = 0.6f) } }
+                }
+                state.others.forEach { spot ->
+                    key(spot.id) { SpotPinMarker(camera, spot.location, spot.name, selected = false, alpha = 0.6f) }
                 }
             }
             // The fixed pin: its tip (bottom center of the icon) sits on the map's center.
@@ -286,18 +266,16 @@ private fun LocationStep(state: PlaceFormUiState.Ready, onBack: () -> Unit, onCo
         Surface(color = MaterialTheme.colorScheme.surfaceContainerLowest, shadowElevation = 8.dp) {
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    stringResource(R.string.place_pick_hint),
+                    stringResource(if (inArea) R.string.place_pick_hint else R.string.place_pick_outside_area),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (inArea) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
+                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                     state.here?.let { here ->
                         OutlinedButton(
                             onClick = {
-                                scope.launch {
-                                    val update = CameraUpdateFactory.newLatLngZoom(here.toLatLng(), PickerZoom)
-                                    if (animate) camera.animate(update) else camera.move(update)
-                                }
+                                scope.launch { camera.moveTo(here, PickerZoom, animate) }
                             },
                             shape = CircleShape,
                             modifier = Modifier.heightIn(min = 48.dp),
@@ -310,7 +288,8 @@ private fun LocationStep(state: PlaceFormUiState.Ready, onBack: () -> Unit, onCo
                     Spacer(Modifier.weight(1f))
                     PrimaryButton(
                         text = stringResource(if (state.form.location != null) R.string.place_pick_done else R.string.place_pick_next),
-                        onClick = { camera.position.target.let { onConfirm(it.latitude, it.longitude) } },
+                        onClick = { camera.target.let { onConfirm(it.latitude, it.longitude) } },
+                        enabled = inArea,
                     )
                 }
             }
@@ -605,5 +584,6 @@ private fun UnavailableContent(onClose: () -> Unit) {
     }
 }
 
-private const val PickerZoom = 18f
+/** MapLibre zoom (one less than Google's for the same scale). */
+private const val PickerZoom = 17.0
 private val PinIconSize = 48.dp

@@ -2,6 +2,7 @@ package com.example.spot.di
 
 import android.content.Context
 import android.util.Log
+import com.example.spot.BuildConfig
 import com.example.spot.R
 import com.example.spot.data.FoodSpotRepository
 import com.example.spot.data.auth.AuthRepository
@@ -10,7 +11,7 @@ import com.example.spot.data.auth.FirebaseAuthRepository
 import com.example.spot.data.auth.InMemoryAuthRepository
 import com.example.spot.data.directions.DirectionsRepository
 import com.example.spot.data.directions.FakeDirectionsRepository
-import com.example.spot.data.directions.GoogleRoutesRepository
+import com.example.spot.data.directions.OsrmRoutesRepository
 import com.example.spot.data.fake.DebugData
 import com.example.spot.data.fake.FakeFoodSpotRepository
 import com.example.spot.data.fake.SeedFoodSpots
@@ -92,10 +93,10 @@ object AppGraph {
     val networkMonitor: NetworkMonitor by lazy { ConnectivityNetworkMonitor(appContext, appScope) }
     val userLocationProvider: UserLocationProvider by lazy { FusedUserLocationProvider(appContext, appScope) }
 
-    /** Get Directions, inside SPOT: Google's Routes API with the Maps key; DebugData draws a made-up route. */
+    /** Get Directions, inside SPOT: free OpenStreetMap routing (OSRM); DebugData draws a made-up route. */
     val directionsRepository: DirectionsRepository by lazy {
         if (DebugData.Enabled) FakeDirectionsRepository()
-        else GoogleRoutesRepository(appContext, networkMonitor) { Log.w("SpotDirections", it) }
+        else OsrmRoutesRepository(networkMonitor, userAgent = "SPOT-Android/${BuildConfig.VERSION_NAME}") { Log.w("SpotDirections", it) }
     }
 
     /** "My pin": on this phone only, for the signed-in account; cleared when that account signs out. */

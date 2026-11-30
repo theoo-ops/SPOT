@@ -1,6 +1,5 @@
 package com.example.spot.ui.explore
 
-import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -13,29 +12,15 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
-import com.example.spot.data.directions.MapsKey
-
-internal const val MapLogTag = "SPOT/Map"
-
-/** Logs a clear message when the Maps key is missing; the map would just be blank otherwise. */
-internal fun logIfMapsKeyMissing(context: Context) {
-    if (MapsKey.read(context) == null) {
-        Log.e(
-            MapLogTag,
-            "No Google Maps API key: the map will be blank. Add MAPS_API_KEY=<your key> to " +
-                "local.properties (project root), then rebuild.",
-        )
-    }
-}
+import com.example.spot.ui.map.MapLogTag
 
 internal const val MapLoadTimeoutMs = 10_000L
 
 internal fun logMapDidNotLoad() {
     Log.e(
         MapLogTag,
-        "Map tiles didn't load within ${MapLoadTimeoutMs / 1000} s. Likely causes: an invalid or restricted API key " +
-            "(check the key's Android app restriction: package com.example.spot + your SHA-1, and that " +
-            "'Maps SDK for Android' is enabled), or no network. Look for 'Authorization failure' in Logcat.",
+        "The map style didn't load within ${MapLoadTimeoutMs / 1000} s. Likely cause: no network (the map " +
+            "comes from tiles.openfreemap.org). Look for 'The map didn't load' in Logcat.",
     )
 }
 

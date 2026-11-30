@@ -79,7 +79,8 @@ internal val PinAccuracyStroke = Burgundy.copy(alpha = 0.35f)
 object PinRules {
     /** Worse than this, the card says so and suggests dragging or trying outside. GPS outdoors is usually 3–15 m. */
     const val LowAccuracyMeters = 50f
-    const val Zoom = 18f
+    /** MapLibre zoom (one less than Google's for the same scale). */
+    const val Zoom = 17.0
     /** A restaurant this close to the pin is offered on the card, so it stays reachable if the pin covers it. */
     const val NearbySpotMeters = 25.0
     const val AccuracyCircleMs = 300
@@ -125,7 +126,7 @@ private fun PlacedAgo.text(): String = when (this) {
     is PlacedAgo.Days -> pluralStringResource(R.plurals.pin_placed_days, count, count)
 }
 
-// ---------- Marker (rendered to a bitmap by MarkerComposable) ----------
+// ---------- Marker (placed on the map with mapAnchor) ----------
 
 /** A charcoal teardrop with a white person, outlined in white so it reads on any map colour. Tip at the bottom. */
 @Composable
