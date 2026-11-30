@@ -14,6 +14,8 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,17 +40,21 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.layout.layout
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.round
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -64,26 +70,15 @@ import com.example.spot.location.rememberLocationPermissionRequest
 import com.example.spot.location.rememberTurnOnLocation
 import com.example.spot.ui.components.CategoryChips
 import com.example.spot.ui.motion.LocalAnimationsEnabled
+import com.example.spot.ui.map.MapCircle
+import com.example.spot.ui.map.SpotMap
+import com.example.spot.ui.map.SpotMapState
+import com.example.spot.ui.map.mapAnchor
+import com.example.spot.ui.map.rememberSpotMapState
 import com.example.spot.ui.motion.PressMotion
-import com.google.android.gms.maps.CameraUpdate
-import com.google.android.gms.maps.CameraUpdateFactory
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.MapStyleOptions
-import com.google.maps.android.compose.CameraMoveStartedReason
-import com.google.maps.android.compose.CameraPositionState
-import com.google.maps.android.compose.Circle
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapProperties
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.MarkerComposable
-import com.google.maps.android.compose.MarkerState
-import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberUpdatedMarkerState
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.launch
 
@@ -140,7 +135,6 @@ fun ExploreMapRoute(
     // Ask when the user opens the map (never at app start), once per visit, not again on rotation.
     var askedThisVisit by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        logIfMapsKeyMissing(context)
         if (!askedThisVisit) {
             askedThisVisit = true
             if (!LocationPermissions.isGranted(context)) requestPermission()
@@ -230,22 +224,18 @@ fun ExploreMapScreen(
     val userPoint = (location as? LocationState.Available)?.point
 
     // Saveable: the camera survives rotation. First position: the user if known, else the reference point.
-    val camera = rememberCameraPositionState {
-        position = CameraPosition.fromLatLngZoom((userPoint ?: SpotGeo.ReferencePoint).toLatLng(), ExploreMotion.CameraZoom)
-    }
+    val camera = rememberSpotMapState(userPoint ?: SpotGeo.ReferencePoint, ExploreMotion.CameraZoom)
     // Center on the user once, when the first fix arrives, unless they already moved the map.
     var centeredOnUser by rememberSaveable { mutableStateOf(userPoint != null) }
     LaunchedEffect(userPoint) {
         if (userPoint != null && !centeredOnUser) {
             centeredOnUser = true
-            if (camera.cameraMoveStartedReason != CameraMoveStartedReason.GESTURE) {
-                camera.moveOrAnimate(CameraUpdateFactory.newLatLngZoom(userPoint.toLatLng(), ExploreMotion.CameraZoom), animate)
-            }
+            if (!camera.movedByGesture) camera.moveTo(userPoint, ExploreMotion.CameraZoom, animate)
         }
     }
 
     // Recomposes only when the zoom crosses the line, not on every camera frame.
-    val showNames by remember { derivedStateOf { camera.position.zoom >= ExploreMotion.NameZoom } }
+    val showNames by remember { derivedStateOf { camera.zoom >= ExploreMotion.NameZoom } }
 
     var mapLoaded by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
@@ -292,7 +282,7 @@ fun ExploreMapScreen(
                         val m = it.roundToInt().coerceAtLeast(1)
                         resources.getQuantityString(R.plurals.pin_placed_announcement, m, m)
                     } ?: resources.getString(R.string.pin_placed_announcement_manual)
-                    camera.moveOrAnimate(CameraUpdateFactory.newLatLngZoom(event.pin.point.toLatLng(), PinRules.Zoom), animate)
+                    camera.moveTo(event.pin.point, PinRules.Zoom, animate)
                 }
                 is PinEvent.Removed -> {
                     pinCardOpen = false
@@ -344,7 +334,7 @@ fun ExploreMapScreen(
     val onLocate: () -> Unit = {
         when (location) {
             is LocationState.Available -> scope.launch {
-                camera.moveOrAnimate(CameraUpdateFactory.newLatLngZoom(location.point.toLatLng(), ExploreMotion.CameraZoom), animate)
+                camera.moveTo(location.point, ExploreMotion.CameraZoom, animate)
             }
             LocationState.PermissionDenied -> if (deniedForever) onOpenAppSettings() else onRequestPermission()
             LocationState.Unavailable -> onOpenLocationSettings()
@@ -356,43 +346,44 @@ fun ExploreMapScreen(
         ExploreTopBar(onBack = onBack, onFilter = { showFilters = true }, activeFilters = state.filters.activeCount)
 
         Box(Modifier.weight(1f).fillMaxWidth()) {
-            GoogleMap(
+            SpotMap(
+                state = camera,
                 modifier = Modifier.fillMaxSize(),
-                cameraPositionState = camera,
                 contentDescription = stringResource(R.string.explore_map_description),
-                properties = remember { MapProperties(mapStyleOptions = MapStyleOptions(MutedMapStyle)) },
-                uiSettings = remember {
-                    MapUiSettings(
-                        zoomControlsEnabled = false,
-                        myLocationButtonEnabled = false,
-                        mapToolbarEnabled = false,
-                        indoorLevelPickerEnabled = false,
-                    )
-                },
-                // Keeps Google's logo and camera centring clear of the chips and the locate button.
+                lockToArea = true,
+                // Keeps the map's credit and camera centring clear of the chips and the locate button.
                 contentPadding = PaddingValues(top = 64.dp, bottom = 8.dp),
                 onMapClick = { onClearSelection(); pinCardOpen = false },
                 onMapLongClick = { onPlacePinAt(it.latitude, it.longitude) }, // place or move the pin exactly there
                 onMapLoaded = { mapLoaded = true },
             ) {
-                state.spots.forEach { spot ->
-                    key(spot.id) {
-                        val selected = spot.id == state.selected?.id
-                        val select = { onSpotSelect(spot.id); pinCardOpen = false; true } // true: no default info window
-                        MarkerComposable(
-                            spot.id, selected,
-                            state = rememberUpdatedMarkerState(spot.position.toLatLng()),
-                            title = spot.name,
-                            contentDescription = spot.name,
-                            zIndex = if (selected) 2f else 1f,
-                            onClick = { select() },
-                        ) { SpotPin(selected) }
+                // Drawn in order, each above the last: halo, names, pins, the selected pin, my pin, the blue dot.
+                val selectedId = state.selected?.id
+                if (location is LocationState.Available) {
+                    MapCircle(camera, location.point, location.accuracyMeters, UserHaloFill, UserHaloStroke)
+                }
+                if (showNames) {
+                    state.spots.forEach { spot ->
                         // The selected spot's callout already shows its name.
-                        if (showNames && !selected) SpotNameMarker(spot.id, spot.name, spot.position.toLatLng(), onClick = select)
+                        if (spot.id != selectedId) key("name-" + spot.id) {
+                            SpotNameMarker(camera, spot.name, spot.position, onClick = { onSpotSelect(spot.id); pinCardOpen = false })
+                        }
+                    }
+                }
+                state.spots.sortedBy { it.id == selectedId }.forEach { spot ->
+                    key(spot.id) {
+                        SpotPinMarker(
+                            state = camera,
+                            position = spot.position,
+                            name = spot.name,
+                            selected = spot.id == selectedId,
+                            onClick = { onSpotSelect(spot.id); pinCardOpen = false },
+                        )
                     }
                 }
                 state.pin?.let { pin ->
                     MyPinOnMap(
+                        camera = camera,
                         pin = pin,
                         title = stringResource(R.string.pin_title),
                         onClick = { onClearSelection(); pinCardOpen = true },
@@ -400,28 +391,12 @@ fun ExploreMapScreen(
                     )
                 }
                 if (location is LocationState.Available) {
-                    val here = location.point.toLatLng()
-                    Circle(
-                        center = here,
-                        radius = location.accuracyMeters.toDouble(),
-                        fillColor = UserHaloFill,
-                        strokeColor = UserHaloStroke,
-                        strokeWidth = 2f,
-                    )
-                    MarkerComposable(
-                        "me",
-                        state = rememberUpdatedMarkerState(here),
-                        title = stringResource(R.string.cd_your_location),
-                        contentDescription = stringResource(R.string.cd_your_location),
-                        anchor = Offset(0.5f, 0.5f),
-                        zIndex = 3f,
-                        onClick = { true },
-                    ) { UserDot() }
+                    val label = stringResource(R.string.cd_your_location)
+                    Box(Modifier.mapAnchor(camera, location.point, anchor = Offset(0.5f, 0.5f)).semantics { contentDescription = label }) { UserDot() }
                 }
-            }
-
-            state.selected?.let { spot ->
-                CalloutAnchoredToMarker(spot, camera, onClick = { onOpenDetails(spot.id) })
+                state.selected?.let { spot ->
+                    CalloutAnchoredToMarker(spot, camera, onClick = { onOpenDetails(spot.id) })
+                }
             }
 
             Column(Modifier.fillMaxWidth().align(Alignment.TopCenter)) {
@@ -526,87 +501,51 @@ fun ExploreMapScreen(
 
 /** Keeps the callout's bottom tip just above the selected pin as the camera moves. */
 @Composable
-private fun CalloutAnchoredToMarker(spot: MapSpot, camera: CameraPositionState, onClick: () -> Unit) {
+private fun CalloutAnchoredToMarker(spot: MapSpot, camera: SpotMapState, onClick: () -> Unit) {
     val gapPx = with(LocalDensity.current) { (SelectedPinSize + 2.dp).roundToPx() }
-    val target = remember(spot.position) { spot.position.toLatLng() }
-    SpotCallout(
-        spot = spot,
-        onClick = onClick,
-        modifier = Modifier.layout { measurable, constraints ->
-            val placeable = measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
-            layout(constraints.maxWidth, constraints.maxHeight) {
-                camera.position // read: re-place on every camera move (layout only, no recomposition)
-                val point = camera.projection?.toScreenLocation(target) ?: return@layout
-                placeable.place(point.x - placeable.width / 2, point.y - gapPx - placeable.height)
-            }
-        },
-    )
+    SpotCallout(spot = spot, onClick = onClick, modifier = Modifier.mapAnchor(camera, spot.position, offset = IntOffset(0, -gapPx)))
 }
 
 /**
- * The pin marker (draggable) and, for a GPS pin, its accuracy circle. The circle grows from nothing to the
- * accuracy radius once per placement (300 ms ease-out, or at once with animations off) and hides while the
- * pin is dragged: after a drag the user chose the spot, so GPS accuracy no longer applies.
+ * The pin marker and, for a GPS pin, its accuracy circle. The circle grows from nothing to the accuracy radius
+ * once per placement (300 ms ease-out, or at once with animations off) and hides while the pin is dragged:
+ * after a drag the user chose the spot, so GPS accuracy no longer applies. Long-press the pin, then drag.
  */
 @Composable
-private fun MyPinOnMap(pin: Pin, title: String, onClick: () -> Unit, onDragged: (Double, Double) -> Unit) {
+private fun MyPinOnMap(camera: SpotMapState, pin: Pin, title: String, onClick: () -> Unit, onDragged: (Double, Double) -> Unit) {
     val animate = LocalAnimationsEnabled.current
-    val markerState = remember(pin.latitude, pin.longitude) { MarkerState(LatLng(pin.latitude, pin.longitude)) }
+    val point = remember(pin.latitude, pin.longitude) { GeoPoint(pin.latitude, pin.longitude) }
+    // How far the finger has carried the pin; null when not dragged. Cleared when the pin's new place arrives.
+    var drag by remember(point) { mutableStateOf<Offset?>(null) }
     val latestOnDragged by rememberUpdatedState(onDragged)
-    LaunchedEffect(markerState) {
-        snapshotFlow { markerState.isDragging }.drop(1).collect { dragging ->
-            if (!dragging) latestOnDragged(markerState.position.latitude, markerState.position.longitude)
-        }
-    }
     val accuracy = pin.accuracyMeters?.takeIf { pin.source == PinSource.Gps }
-    if (accuracy != null && !markerState.isDragging) {
+    if (accuracy != null && drag == null) {
         val radius = remember(pin.placedAt) { Animatable(if (animate) 0f else accuracy) }
         LaunchedEffect(pin.placedAt) {
             if (animate) radius.animateTo(accuracy, tween(PinRules.AccuracyCircleMs, easing = PressMotion.EaseOut))
         }
-        Circle(
-            center = LatLng(pin.latitude, pin.longitude),
-            radius = radius.value.toDouble(),
-            fillColor = PinAccuracyFill,
-            strokeColor = PinAccuracyStroke,
-            strokeWidth = 2f,
-        )
+        MapCircle(camera, point, radius.value, PinAccuracyFill, PinAccuracyStroke)
     }
-    MarkerComposable(
-        "my-pin",
-        state = markerState,
-        title = title,
-        contentDescription = title,
-        draggable = true,
-        zIndex = 2.5f, // above restaurant pins, below the blue "you are here" dot
-        onClick = { onClick(); true },
+    Box(
+        Modifier
+            .mapAnchor(camera, point, offset = drag?.round() ?: IntOffset.Zero)
+            .semantics { contentDescription = title }
+            .clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick)
+            .pointerInput(point) {
+                detectDragGesturesAfterLongPress(
+                    onDragStart = { drag = Offset.Zero },
+                    onDrag = { change, amount ->
+                        change.consume()
+                        drag = (drag ?: Offset.Zero) + amount
+                    },
+                    onDragEnd = {
+                        val carried = drag ?: Offset.Zero
+                        val tip = camera.screenPoint(point)
+                        val dropped = tip?.let { camera.pointAt(it.x + carried.x, it.y + carried.y) }
+                        if (dropped != null) latestOnDragged(dropped.latitude, dropped.longitude) else drag = null
+                    },
+                    onDragCancel = { drag = null },
+                )
+            },
     ) { PinMarker() }
 }
-
-private suspend fun CameraPositionState.moveOrAnimate(update: CameraUpdate, animate: Boolean) {
-    if (animate) animate(update) else move(update) // jump when the system's animations are off
-}
-
-internal fun GeoPoint.toLatLng() = LatLng(latitude, longitude)
-
-/**
- * Light, muted style for every map in SPOT. The places people give directions by keep their labels
- * ("beside the church", "across from the city hall", "near the jeep terminal"): landmarks, schools, parks,
- * churches, hospitals, government offices, sports places and bus/jeep terminals. Shops and restaurants are
- * hidden: Google's food icons would compete with SPOT's own pins. Later rules win, so the labels go off
- * first, then these come back; transit lines stay off and only the terminals return.
- */
-internal const val MutedMapStyle = """[
-  {"featureType":"poi","elementType":"labels","stylers":[{"visibility":"off"}]},
-  {"featureType":"poi.attraction","elementType":"labels","stylers":[{"visibility":"on"}]},
-  {"featureType":"poi.school","elementType":"labels","stylers":[{"visibility":"on"}]},
-  {"featureType":"poi.park","elementType":"labels","stylers":[{"visibility":"on"}]},
-  {"featureType":"poi.place_of_worship","elementType":"labels","stylers":[{"visibility":"on"}]},
-  {"featureType":"poi.medical","elementType":"labels","stylers":[{"visibility":"on"}]},
-  {"featureType":"poi.government","elementType":"labels","stylers":[{"visibility":"on"}]},
-  {"featureType":"poi.sports_complex","elementType":"labels","stylers":[{"visibility":"on"}]},
-  {"featureType":"poi.business","stylers":[{"visibility":"off"}]},
-  {"featureType":"transit","stylers":[{"visibility":"off"}]},
-  {"featureType":"transit.station.bus","elementType":"labels","stylers":[{"visibility":"on"}]},
-  {"elementType":"geometry","stylers":[{"saturation":-30},{"lightness":10}]}
-]"""

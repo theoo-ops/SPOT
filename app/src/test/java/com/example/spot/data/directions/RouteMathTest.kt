@@ -73,10 +73,11 @@ class RouteMathTest {
     }
 
     @Test fun maneuversFoldIntoArrows() {
-        assertEquals(Maneuver.Left, Maneuver.fromApi("ROUNDABOUT_LEFT"))
-        assertEquals(Maneuver.SlightRight, Maneuver.fromApi("RAMP_RIGHT"))
-        assertEquals(Maneuver.UTurn, Maneuver.fromApi("UTURN_LEFT"))
-        assertEquals(Maneuver.Straight, Maneuver.fromApi(null))
-        assertEquals(Maneuver.Straight, Maneuver.fromApi("SOMETHING_NEW"))
+        assertEquals(Maneuver.Depart, Maneuver.fromOsrm("depart", "left"))
+        assertEquals(Maneuver.Left, Maneuver.fromOsrm("roundabout", "left"))
+        assertEquals(Maneuver.SlightRight, Maneuver.fromOsrm("on ramp", "slight right"))
+        assertEquals(Maneuver.UTurn, Maneuver.fromOsrm("turn", "uturn"))
+        assertEquals(Maneuver.Straight, Maneuver.fromOsrm("new name", null))
+        assertEquals(Maneuver.Straight, Maneuver.fromOsrm("something new", "sideways"))
     }
 }

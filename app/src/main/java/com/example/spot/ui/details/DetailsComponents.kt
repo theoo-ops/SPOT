@@ -67,7 +67,6 @@ import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
@@ -87,20 +86,12 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.net.toUri
-import com.google.android.gms.maps.GoogleMapOptions
-import com.google.android.gms.maps.model.CameraPosition
-import com.google.android.gms.maps.model.LatLng
-import com.google.android.gms.maps.model.MapStyleOptions
-import com.google.maps.android.compose.GoogleMap
-import com.google.maps.android.compose.MapProperties
-import com.google.maps.android.compose.MapUiSettings
-import com.google.maps.android.compose.MarkerComposable
-import com.google.maps.android.compose.rememberCameraPositionState
-import com.google.maps.android.compose.rememberUpdatedMarkerState
 import com.example.spot.R
 import com.example.spot.location.Distance
-import com.example.spot.ui.explore.MutedMapStyle
-import com.example.spot.ui.explore.SpotPin
+import com.example.spot.data.model.GeoPoint
+import com.example.spot.ui.explore.SpotPinMarker
+import com.example.spot.ui.map.SpotMap
+import com.example.spot.ui.map.rememberSpotMapState
 import com.example.spot.ui.place.StarPicker
 import com.example.spot.ui.motion.LocalAnimationsEnabled
 import com.example.spot.ui.motion.rememberPressScale
@@ -108,7 +99,8 @@ import com.example.spot.ui.theme.StarYellow
 import kotlinx.coroutines.launch
 import java.util.Locale
 
-private const val HeroZoom = 16f
+/** MapLibre zoom (one less than Google's for the same scale). */
+private const val HeroZoom = 15.0
 
 /** Same side margin for the details and the pinned buttons. */
 internal val ContentMargin = 24.dp
@@ -116,7 +108,7 @@ internal val ContentMargin = 24.dp
 // ---------- Hero ----------
 
 /**
- * Where the place is: a still map (Lite mode, a picture, no gestures) edge to edge behind the status bar,
+ * Where the place is: a still map (no gestures) edge to edge behind the status bar,
  * with the place's pin. Get Directions and the Explore Map are where the map can be used.
  */
 @Composable
@@ -129,22 +121,17 @@ internal fun DetailsHero(spot: SpotDetails, height: Dp, modifier: Modifier = Mod
             .background(MaterialTheme.colorScheme.primaryContainer)
             .clearAndSetSemantics { contentDescription = description },
     ) {
-        if (!LocalInspectionMode.current) { // previews can't draw Google Maps
-            val point = LatLng(spot.latitude, spot.longitude)
-            val camera = rememberCameraPositionState(key = spot.id) { position = CameraPosition.fromLatLngZoom(point, HeroZoom) }
-            LaunchedEffect(point) { camera.position = CameraPosition.fromLatLngZoom(point, HeroZoom) } // after "Change location"
-            GoogleMap(
-                modifier = Modifier.matchParentSize(),
-                cameraPositionState = camera,
-                googleMapOptionsFactory = { GoogleMapOptions().liteMode(true) },
-                properties = remember { MapProperties(mapStyleOptions = MapStyleOptions(MutedMapStyle)) },
-                uiSettings = remember { MapUiSettings(mapToolbarEnabled = false, zoomControlsEnabled = false) },
-                onMapClick = {}, // Lite mode would otherwise open the Google Maps app on a tap
-                // The status bar covers the top: center the pin in the part that shows.
-                contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
-            ) {
-                MarkerComposable(spot.id, state = rememberUpdatedMarkerState(point), onClick = { true }) { SpotPin(selected = true) }
-            }
+        val point = GeoPoint(spot.latitude, spot.longitude)
+        val camera = rememberSpotMapState(point, HeroZoom, key = spot.id)
+        LaunchedEffect(point) { camera.moveTo(point, HeroZoom, animate = false) } // after "Change location"
+        SpotMap(
+            state = camera,
+            modifier = Modifier.matchParentSize(),
+            interactive = false,
+            // The status bar covers the top: center the pin in the part that shows.
+            contentPadding = PaddingValues(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
+        ) {
+            SpotPinMarker(camera, point, spot.name, selected = true)
         }
     }
 }

@@ -40,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
@@ -48,15 +49,14 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalDensity
-import com.google.android.gms.maps.model.LatLng
-import com.google.maps.android.compose.MarkerComposable
-import com.google.maps.android.compose.rememberUpdatedMarkerState
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +64,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.spot.R
+import com.example.spot.data.model.GeoPoint
+import com.example.spot.ui.map.MapCircle
+import com.example.spot.ui.map.SpotMapState
+import com.example.spot.ui.map.mapAnchor
 import com.example.spot.ui.components.RatingLabel
 import com.example.spot.ui.home.PillButton
 import com.example.spot.ui.motion.LocalAnimationsEnabled
@@ -104,7 +108,7 @@ internal fun ExploreTopBar(onBack: () -> Unit, onFilter: () -> Unit, modifier: M
     }
 }
 
-// ---------- Markers (rendered to bitmaps by MarkerComposable) ----------
+// ---------- Markers (composables placed on the map with mapAnchor) ----------
 
 @Composable
 internal fun SpotPin(selected: Boolean) {
@@ -124,22 +128,44 @@ internal fun UserDot() {
     )
 }
 
+/** A spot's pin, its tip on [position]. Tapping it calls [onClick]; null: just context, not a target. */
+@Composable
+internal fun SpotPinMarker(
+    state: SpotMapState,
+    position: GeoPoint,
+    name: String,
+    selected: Boolean,
+    alpha: Float = 1f,
+    onClick: (() -> Unit)? = null,
+) {
+    Box(
+        Modifier.mapAnchor(state, position)
+            .alpha(alpha)
+            .semantics { contentDescription = name }
+            .then(if (onClick != null) Modifier.clickable(interactionSource = null, indication = null, role = Role.Button, onClick = onClick) else Modifier),
+    ) { SpotPin(selected) }
+}
+
 /**
- * A spot's name, hung just under its pin: its own marker anchored at its top centre, on the spot's point
- * (where the pin's tip is), so it needs no measuring. Under every pin (zIndex 0.5), and silent for TalkBack:
- * the pin already says the name. Only shown from [ExploreMotion.NameZoom] in, where names have room.
+ * A spot's name, hung just under its pin: its top centre on the spot's point (where the pin's tip is). Silent
+ * for TalkBack: the pin already says the name. Only shown from [ExploreMotion.NameZoom] in, where names have room.
  */
 @Composable
-internal fun SpotNameMarker(id: String, name: String, position: LatLng, alpha: Float = 1f, onClick: () -> Boolean) {
-    MarkerComposable(
-        "name-$id", name,
-        state = rememberUpdatedMarkerState(position),
-        contentDescription = "",
-        alpha = alpha,
-        anchor = Offset(0.5f, 0f),
-        zIndex = 0.5f,
-        onClick = { onClick() },
+internal fun SpotNameMarker(state: SpotMapState, name: String, position: GeoPoint, alpha: Float = 1f, onClick: (() -> Unit)? = null) {
+    Box(
+        Modifier.mapAnchor(state, position, anchor = Offset(0.5f, 0f))
+            .alpha(alpha)
+            .clearAndSetSemantics {}
+            .then(if (onClick != null) Modifier.clickable(interactionSource = null, indication = null, onClick = onClick) else Modifier),
     ) { SpotNameLabel(name) }
+}
+
+/** The blue "you are here" dot, with its accuracy halo. */
+@Composable
+internal fun UserDotMarker(state: SpotMapState, position: GeoPoint, accuracyMeters: Float) {
+    MapCircle(state, position, accuracyMeters, UserHaloFill, UserHaloStroke)
+    val label = stringResource(R.string.cd_your_location)
+    Box(Modifier.mapAnchor(state, position, anchor = Offset(0.5f, 0.5f)).semantics { contentDescription = label }) { UserDot() }
 }
 
 /** Dark burgundy text with a white halo, like the map's own labels: readable over roads, parks and water. */
@@ -348,8 +374,9 @@ internal fun EmptyMapMessage(title: String, body: String, action: String, onActi
 object ExploreMotion {
     const val CalloutMs = 140
     const val CalloutStartScale = 0.9f
-    const val CameraZoom = 16f
+    /** MapLibre zoom (one less than Google's for the same scale). */
+    const val CameraZoom = 15.0
 
     /** Spot names show under the pins from this zoom in (street level); further out they would pile up. */
-    const val NameZoom = 15f
+    const val NameZoom = 14.0
 }
