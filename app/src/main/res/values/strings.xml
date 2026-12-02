@@ -358,7 +358,7 @@
     <string name="place_pick_map_description">Map. The pin in the middle marks the place.</string>
     <string name="place_pick_next">Next</string>
     <string name="place_pick_done">Done</string>
-    <string name="place_pick_outside_area">SPOT only covers Golden Country Homes for now. Move the pin inside the outline.</string>
+    <string name="place_pick_outside_area">SPOT only covers Golden Country Homes and BatStateU Alangilan for now. Move the pin inside the outline.</string>
     <string name="place_my_location">My location</string>
     <string name="place_cd_close">Close</string>
     <string name="place_location_set">Pin set on the map</string>
