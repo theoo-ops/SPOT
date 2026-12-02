@@ -9,8 +9,8 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
 /**
- * Where distances are measured from. A pin wins over the live location: the user put it there on purpose
- * (their dorm, a meeting point), and it works even with location permission off.
+ * Where distances are measured from. A precise live location wins, so distances follow the user as they
+ * walk; the pin stands in when there is none (location off or denied, only approximate, or no fix yet).
  */
 sealed interface ReferencePoint {
     data class Pin(val point: GeoPoint) : ReferencePoint
@@ -19,10 +19,10 @@ sealed interface ReferencePoint {
     data object Unavailable : ReferencePoint
 }
 
-fun referencePointOf(pin: GeoPoint?, location: LocationState): ReferencePoint = when {
-    pin != null -> ReferencePoint.Pin(pin)
-    else -> location.distanceOrigin?.let(ReferencePoint::Live) ?: ReferencePoint.Unavailable
-}
+fun referencePointOf(pin: GeoPoint?, location: LocationState): ReferencePoint =
+    location.distanceOrigin?.let(ReferencePoint::Live)
+        ?: pin?.let(ReferencePoint::Pin)
+        ?: ReferencePoint.Unavailable
 
 val ReferencePoint.origin: GeoPoint?
     get() = when (this) {

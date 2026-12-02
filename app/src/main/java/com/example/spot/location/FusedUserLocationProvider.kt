@@ -109,10 +109,12 @@ class FusedUserLocationProvider(
             trySend(LocationState.Available(location.latitude, location.longitude, location.accuracy, precise))
         }
 
+        // Distances follow the user as they walk: a new fix every few seconds, once they have moved 5 m.
+        // Updates run only while a screen shows distances or the map (see the class comment).
         val request = LocationRequest.Builder(
             if (precise) Priority.PRIORITY_HIGH_ACCURACY else Priority.PRIORITY_BALANCED_POWER_ACCURACY,
-            10_000L,
-        ).setMinUpdateIntervalMillis(5_000L).setMinUpdateDistanceMeters(10f).build()
+            4_000L,
+        ).setMinUpdateIntervalMillis(2_000L).setMinUpdateDistanceMeters(5f).build()
 
         val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
