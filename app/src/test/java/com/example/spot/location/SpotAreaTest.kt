@@ -9,6 +9,12 @@ class SpotAreaTest {
 
     @Test fun theAlfamartReferencePointIsInside() = assertTrue(SpotArea.contains(SpotGeo.ReferencePoint))
 
+    @Test fun theBatStateUAlangilanCampusIsInside() {
+        assertTrue(SpotArea.contains(GeoPoint(13.7842509, 121.0740676))) // the middle of the campus
+        assertTrue(SpotArea.contains(GeoPoint(13.7852, 121.0735))) // its north-west corner
+        assertTrue(SpotArea.contains(GeoPoint(13.7836, 121.0745))) // its south tip
+    }
+
     @Test fun placesInsideTheOutline() {
         assertTrue(SpotArea.contains(GeoPoint(13.7860, 121.0745))) // the middle of the subdivision
         assertTrue(SpotArea.contains(GeoPoint(13.7840, 121.0745)))

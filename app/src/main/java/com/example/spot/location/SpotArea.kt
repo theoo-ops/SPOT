@@ -3,8 +3,9 @@ package com.example.spot.location
 import com.example.spot.data.model.GeoPoint
 
 /**
- * The area SPOT covers: Golden Country Homes, Alangilan, Batangas City. The maps that show spots (Explore,
- * Add a place) stay inside it, and new spots must be in it.
+ * The area SPOT covers: Golden Country Homes, Alangilan, Batangas City, with the Batangas State University
+ * Alangilan Campus on its south edge (OSM way 489736729 lies wholly inside this outline; the map style draws it).
+ * The maps that show spots (Explore, Add a place) stay inside it, and new spots must be in it.
  *
  * Outline: OpenStreetMap way 548947139, "Golden Country Village" (place=neighbourhood), November 2026.
  * Map data (c) OpenStreetMap contributors, ODbL.
