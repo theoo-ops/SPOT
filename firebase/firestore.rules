@@ -1,0 +1,154 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Signed in with a verified email. Google accounts are always verified; email/password accounts
+    // must tap the link first (the app shows "Check your email" until then).
+    function verified() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    // The signed-in, verified owner of a path.
+    function isOwner(userId) {
+      return verified() && request.auth.uid == userId;
+    }
+
+    // ---------- Places ----------
+
+    // Text limits are VISIBLE characters in the app (name 60, address 120, hours 60). Rules count UTF-16
+    // units instead (an emoji is 2, a family emoji 8), so they allow 4 units per character.
+    function text(value, min, max) {
+      return value is string && value.size() >= min && value.size() <= max;
+    }
+
+    // The app's category chips (FoodCategories.all). Add a category there AND here.
+    function validCategory(c) {
+      return c in ['Filipino', 'Karinderya', 'Café', 'Pizza', 'Milk Tea', 'Grill', 'Bakery'];
+    }
+
+    // Every field a user can type or pick, as it is after the write.
+    function validPlace(d) {
+      return text(d.name, 2, 240)
+        && d.category is string && validCategory(d.category)
+        && d.latitude is number && d.latitude >= -90 && d.latitude <= 90
+        && d.longitude is number && d.longitude >= -180 && d.longitude <= 180
+        && text(d.address, 0, 480)
+        && text(d.hours, 0, 240)
+        && d.isActive is bool;
+    }
+
+    function placeFields() {
+      return ['name', 'category', 'latitude', 'longitude', 'address', 'hours', 'isActive',
+              'createdBy', 'createdAt', 'updatedAt', 'ratingSum', 'ratingCount'];
+    }
+
+    function ratingPath(placeId, userId) {
+      return /databases/$(database)/documents/establishments/$(placeId)/ratings/$(userId);
+    }
+
+    // establishments/{placeId}: everyone can read; verified users log, edit and remove places.
+    match /establishments/{placeId} {
+      allow read: if true;
+
+      // A new place, by the person creating it. It starts with no rating, or with their own one rating
+      // written in the same batch (the rating rule below checks the other half).
+      allow create: if verified()
+        && request.resource.data.keys().hasAll(placeFields())
+        && request.resource.data.keys().hasOnly(placeFields())
+        && validPlace(request.resource.data)
+        && request.resource.data.isActive == true
+        && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && (
+          (request.resource.data.ratingCount == 0 && request.resource.data.ratingSum == 0
+            && !existsAfter(ratingPath(placeId, request.auth.uid)))
+          || (request.resource.data.ratingCount == 1
+            && existsAfter(ratingPath(placeId, request.auth.uid))
+            && getAfter(ratingPath(placeId, request.auth.uid)).data.stars == request.resource.data.ratingSum)
+        );
+
+      // Edit or remove (isActive = false): only the person who logged it, never the rating totals.
+      allow update: if verified()
+        && resource.data.createdBy == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['name', 'category', 'latitude', 'longitude', 'address', 'hours', 'isActive', 'updatedAt'])
+        && validPlace(request.resource.data)
+        && request.resource.data.updatedAt == request.time;
+
+      // Rating: anyone verified, but only the totals, and only by exactly their own rating's change,
+      // written together with ratings/{uid} (which the rule below checks the same way).
+      allow update: if verified()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['ratingSum', 'ratingCount'])
+        && ratingTotalsMatch(placeId, request.auth.uid);
+
+      // Nobody deletes: "Remove" hides a place, so its ratings never point at nothing.
+      allow delete: if false;
+
+      // establishments/{placeId}/ratings/{userId} = { stars: 1–5, updatedAt }
+      match /ratings/{userId} {
+        allow read: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && request.resource.data.keys().hasOnly(['stars', 'updatedAt'])
+          && request.resource.data.stars is int
+          && request.resource.data.stars >= 1 && request.resource.data.stars <= 5
+          && request.resource.data.updatedAt == request.time
+          && (
+            // The first rating of a brand-new place, in the batch that creates it (rule above).
+            (!exists(/databases/$(database)/documents/establishments/$(placeId))
+              && getAfter(/databases/$(database)/documents/establishments/$(placeId)).data.createdBy == request.auth.uid)
+            || ratingTotalsMatch(placeId, userId)
+          );
+        allow delete: if false;
+      }
+    }
+
+    // After the write, the place's sum and count differ from before by exactly this user's change:
+    // + new stars − old stars, and +1 when it is their first rating.
+    function ratingTotalsMatch(placeId, userId) {
+      let place = /databases/$(database)/documents/establishments/$(placeId);
+      let before = get(place).data;
+      let after = getAfter(place).data;
+      let hadRating = exists(ratingPath(placeId, userId));
+      let oldStars = hadRating ? get(ratingPath(placeId, userId)).data.stars : 0;
+      let newStars = getAfter(ratingPath(placeId, userId)).data.stars;
+      return existsAfter(ratingPath(placeId, userId))
+        && after.get('ratingSum', 0) == before.get('ratingSum', 0) + newStars - oldStars
+        && after.get('ratingCount', 0) == before.get('ratingCount', 0) + (hadRating ? 0 : 1);
+    }
+
+    // ---------- Users ----------
+
+    // Names are 1 to 30 VISIBLE characters; the app enforces that. Rules count UTF-16 units instead
+    // (an emoji is 2, a family emoji 8), so they allow up to 120, which any 30-character name fits.
+    function validName(name) {
+      return name is string && name.size() >= 1 && name.size() <= 120;
+    }
+
+    // users/{uid}: the profile. Only its owner can read or write it, whatever the sign-in method
+    // (email/password or Google): both give the same request.auth.uid.
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && request.resource.data.keys().hasOnly(['displayName', 'createdAt'])
+        && validName(request.resource.data.displayName)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(userId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName'])
+        && validName(request.resource.data.displayName);
+      allow delete: if isOwner(userId); // Delete account
+
+      // users/{uid}/saved/{spotId} = { savedAt: epoch millis }
+      match /saved/{spotId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId)
+          && spotId.size() <= 128
+          && request.resource.data.keys().hasOnly(['savedAt'])
+          && request.resource.data.savedAt is int;
+      }
+    }
+
+    // Every other path matches nothing above, so it is denied.
+  }
+}

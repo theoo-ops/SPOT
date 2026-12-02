@@ -2,6 +2,8 @@ plugins {
     alias(libs.plugins.android.application)
     // AGP 9 compiles Kotlin itself; only the Compose compiler plugin is added.
     alias(libs.plugins.kotlin.compose)
+    // Reads app/google-services.json (from the Firebase console) so Firebase knows which project to use.
+    alias(libs.plugins.google.services)
 }
 
 android {
@@ -18,6 +20,13 @@ android {
         versionName = "0.1.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        // Help -> Contact support. Set SUPPORT_EMAIL in gradle.properties (no code change needed).
+        val supportEmail = providers.gradleProperty("SUPPORT_EMAIL").getOrElse("support@example.com")
+        require(Regex("""^[^\s@"]+@[^\s@"]+\.[^\s@"]+$""").matches(supportEmail)) {
+            "SUPPORT_EMAIL in gradle.properties is not an email address: $supportEmail"
+        }
+        buildConfigField("String", "SUPPORT_EMAIL", "\"$supportEmail\"")
     }
 
     buildTypes {
@@ -36,6 +45,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true // BuildConfig.SUPPORT_EMAIL
     }
 }
 
@@ -43,6 +53,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.androidx.lifecycle.runtime.ktx)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.androidx.activity.compose)
 
     implementation(platform(libs.androidx.compose.bom))
@@ -51,10 +63,22 @@ dependencies {
     implementation(libs.androidx.compose.material3)
     implementation(libs.androidx.compose.material.icons.core)
     implementation(libs.androidx.navigation.compose)
+    implementation(libs.maplibre.android)
+    implementation(libs.play.services.location)
+    implementation(libs.androidx.datastore.preferences)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.firestore)
+    implementation(libs.firebase.auth)
+    // Google sign-in: Credential Manager + its Google Play services provider + the Google ID token types.
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services.auth)
+    implementation(libs.googleid)
 
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     testImplementation(libs.junit)
+    testImplementation(libs.org.json) // OsrmRoutesTest parses real routing answers
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(libs.androidx.junit)
 }
