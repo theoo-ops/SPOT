@@ -67,7 +67,7 @@ class HomeViewModel(
         referencePoints,
         selectedCategory,
     ) { spots, reference, selected ->
-        val origin = reference.origin // the pin, else a precise live fix; null: hide distances
+        val origin = reference.origin // a precise live fix, else the pin; null: hide distances
         val filtered = spots.filter { selected == null || it.category == selected }
         HomeUiState(
             isLoading = false,

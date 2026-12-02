@@ -107,7 +107,7 @@ class ExploreViewModel(
         selectedIdFlow,
         combine(filtersFlow, pins.pin, locating, ::Triple),
     ) { spots, location, category, selectedId, (filters, pin, isLocating) ->
-        // Distances on the map follow the same rule as every other screen: the pin, else a precise fix.
+        // Distances on the map follow the same rule as every other screen: a precise fix, else the pin.
         val reference = referencePointOf(pin?.point, location)
         val origin = reference.origin
         val visible = spots
