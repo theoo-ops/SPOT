@@ -1,13 +1,17 @@
-```
+<div align="center">
+<pre>
 ███████╗██████╗  ██████╗ ████████╗
 ██╔════╝██╔══██╗██╔═══██╗╚══██╔══╝
-███████╗██████╔╝██║   ██║   ██║
-╚════██║██╔═══╝ ██║   ██║   ██║
-███████║██║     ╚██████╔╝   ██║
-╚══════╝╚═╝      ╚═════╝    ╚═╝
-```
+███████╗██████╔╝██║   ██║   ██║   
+╚════██║██╔═══╝ ██║   ██║   ██║   
+███████║██║     ╚██████╔╝   ██║   
+╚══════╝╚═╝      ╚═════╝    ╚═╝   
+</pre>
 
-**Searching Places, Options, and Tastes.** An Android app for finding food spots around
+<b>Searching Places, Options, and Tastes</b>
+</div>
+
+An Android app for finding food spots around
 Golden Country Homes and Batangas State University Alangilan Campus, Batangas City.
 
 People browse spots on a list or a map, filter by category, rating and distance, see how far each
