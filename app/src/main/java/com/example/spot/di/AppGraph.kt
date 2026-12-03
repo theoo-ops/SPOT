@@ -29,6 +29,7 @@ import com.example.spot.data.profile.UserDocuments
 import com.example.spot.data.saved.DataStoreSavedSpotsRepository
 import com.example.spot.data.saved.FirestoreSavedSpotsRepository
 import com.example.spot.data.saved.InMemorySavedSpotsRepository
+import com.example.spot.data.saved.OfflineSavedOnlySpots
 import com.example.spot.data.saved.SavedSpotsRepository
 import com.example.spot.data.saved.savedSpotsDataStore
 import com.example.spot.data.remote.FirestoreFoodSpotRepository
@@ -83,6 +84,11 @@ object AppGraph {
     val foodSpotRepository: FoodSpotRepository by lazy {
         if (DebugData.Enabled) debugSpots
         else FirestoreFoodSpotRepository(firestore, appScope)
+    }
+
+    /** What Home, Explore, Search and the offline banner list: only the saved spots while offline. */
+    val listedSpotRepository: FoodSpotRepository by lazy {
+        OfflineSavedOnlySpots(foodSpotRepository, savedSpotsRepository, networkMonitor)
     }
 
     /** Logging, editing and rating places (users add every place in the app). */

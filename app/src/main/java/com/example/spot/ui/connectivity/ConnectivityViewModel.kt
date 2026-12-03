@@ -82,7 +82,7 @@ class ConnectivityViewModel(
         const val CacheGraceMs = 3_000L
 
         val Factory = viewModelFactory {
-            initializer { ConnectivityViewModel(AppGraph.networkMonitor, AppGraph.foodSpotRepository) }
+            initializer { ConnectivityViewModel(AppGraph.networkMonitor, AppGraph.listedSpotRepository) }
         }
     }
 }
