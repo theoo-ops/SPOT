@@ -9,6 +9,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -17,6 +18,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.spot.R
+import com.example.spot.location.LocationPermissions
+import com.example.spot.location.PermissionOutcome
+import com.example.spot.location.rememberLocationPermissionRequest
+import com.example.spot.location.rememberTurnOnLocation
 import com.example.spot.ui.components.CategoryChips
 
 private val Gutter = 20.dp
@@ -32,8 +37,29 @@ fun HomeRoute(
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    val requestPermission = rememberLocationPermissionRequest { outcome ->
+        when (outcome) {
+            PermissionOutcome.Precise -> viewModel.onLocationTurnedOn()
+            PermissionOutcome.Denied -> Unit // they said no; the button stays
+            // "Don't ask again", or only approximate: precise location is switched on in the app's settings.
+            PermissionOutcome.Approximate, PermissionOutcome.DeniedPermanently ->
+                context.startActivity(LocationPermissions.appSettingsIntent(context))
+        }
+    }
+    val turnOnLocation = rememberTurnOnLocation(
+        onEnabled = viewModel::onLocationTurnedOn,
+        onUnavailable = { context.startActivity(LocationPermissions.locationSettingsIntent()) },
+    )
     HomeScreen(
         state = state,
+        onTurnOnLocation = {
+            when (state.locationOff) {
+                LocationOff.ServicesOff -> turnOnLocation()
+                LocationOff.NoPermission, LocationOff.Approximate -> requestPermission()
+                null -> Unit
+            }
+        },
         onCategorySelect = viewModel::selectCategory,
         onSearchClick = onSearchClick,
         onProfileClick = onProfileClick,
@@ -56,6 +82,7 @@ fun HomeScreen(
     onSpotClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     onAddPlace: () -> Unit = {},
+    onTurnOnLocation: () -> Unit = {},
 ) {
     val itemPadding = Modifier.padding(horizontal = Gutter)
 
@@ -94,6 +121,10 @@ fun HomeScreen(
                 ) {
                     repeat(3) { SpotCardSkeleton() }
                 }
+            }
+
+            state.locationOff != null -> item(key = "location-off", contentType = "empty") {
+                LocationOffMessage(state.locationOff, onTurnOn = onTurnOnLocation, modifier = itemPadding)
             }
 
             state.spots.isEmpty() -> item(key = "empty", contentType = "empty") {

@@ -59,6 +59,10 @@ private fun HomeWorstLargeFontPreview() = PreviewHome(HomeUiState(isLoading = fa
 @Composable
 private fun HomeEmptyPreview() = PreviewHome(HomeUiState(isLoading = false, selectedCategory = "Bakery"))
 
+@Preview(name = "Location off")
+@Composable
+private fun HomeLocationOffPreview() = PreviewHome(HomeUiState(isLoading = false, locationOff = LocationOff.ServicesOff))
+
 @Preview(name = "5 One spot", widthDp = 360, heightDp = 800)
 @Composable
 private fun HomeOnePreview() = PreviewHome(HomeUiState(isLoading = false, spots = DemoSpots.take(1)))

@@ -239,7 +239,7 @@ class ExploreViewModel(
 
         val Factory = viewModelFactory {
             initializer {
-                ExploreViewModel(AppGraph.foodSpotRepository, AppGraph.userLocationProvider, AppGraph.pinRepository, createSavedStateHandle())
+                ExploreViewModel(AppGraph.listedSpotRepository, AppGraph.userLocationProvider, AppGraph.pinRepository, createSavedStateHandle())
             }
         }
     }

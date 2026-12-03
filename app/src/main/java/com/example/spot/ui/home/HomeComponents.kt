@@ -351,6 +351,38 @@ internal fun SpotCardSkeleton(modifier: Modifier = Modifier) {
 
 // ---------- Empty ----------
 
+/** No pin and no precise location: nothing is "nearby" until the user turns location on (or drops a pin). */
+@Composable
+internal fun LocationOffMessage(reason: LocationOff, onTurnOn: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier.fillMaxWidth().padding(vertical = 32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Filled.LocationOn, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(28.dp))
+        }
+        Spacer(Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.home_location_off_title),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
+        Text(
+            text = stringResource(if (reason == LocationOff.Approximate) R.string.home_location_approximate_body else R.string.home_location_off_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(12.dp))
+        PillButton(stringResource(R.string.home_location_off_action), onClick = onTurnOn)
+    }
+}
+
 @Composable
 internal fun EmptyCategory(category: String?, onShowAll: () -> Unit, modifier: Modifier = Modifier) {
     Column(

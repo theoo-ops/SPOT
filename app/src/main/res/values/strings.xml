@@ -23,6 +23,10 @@
     <string name="home_empty_title">No %1$s spots nearby yet</string>
     <string name="home_empty_body">Try another category, or see every spot near you.</string>
     <string name="home_empty_action">Show all spots</string>
+    <string name="home_location_off_title">Turn on location to see spots near you</string>
+    <string name="home_location_off_body">SPOT lists the food spots closest to you. You can also drop a pin on the map.</string>
+    <string name="home_location_approximate_body">SPOT needs your precise location to list the spots closest to you. You can also drop a pin on the map.</string>
+    <string name="home_location_off_action">Turn on location</string>
     <string name="home_empty_title_all">No food spots nearby yet</string>
     <string name="home_empty_body_all">Check back soon. New spots are on the way.</string>
 
@@ -184,10 +188,10 @@
     <string name="details_go_back">Go back</string>
 
     <!-- Network and loading states (Home, Search, Explore Map) -->
-    <string name="connectivity_banner_offline">You’re offline. Showing saved spots.</string>
-    <string name="connectivity_banner_cant_refresh">Can’t refresh right now. Showing saved spots.</string>
+    <string name="connectivity_banner_offline">You’re offline. Showing your saved spots.</string>
+    <string name="connectivity_banner_cant_refresh">Can’t refresh right now. Showing the spots loaded last time.</string>
     <string name="connectivity_offline_title">You’re offline</string>
-    <string name="connectivity_offline_body">Connect to Wi-Fi or mobile data to load food spots.</string>
+    <string name="connectivity_offline_body">Connect to Wi-Fi or mobile data to load food spots. Spots you save stay here when you’re offline.</string>
     <string name="connectivity_cant_reach_title">Can’t reach SPOT</string>
     <string name="connectivity_timeout_title">The connection timed out</string>
     <string name="connectivity_check_connection_body">Check your connection, then try again.</string>

@@ -88,7 +88,7 @@ class SearchViewModel(
         private const val KeyCategory = "category"
 
         val Factory = viewModelFactory {
-            initializer { SearchViewModel(AppGraph.foodSpotRepository, AppGraph.referencePoints.state, createSavedStateHandle()) }
+            initializer { SearchViewModel(AppGraph.listedSpotRepository, AppGraph.referencePoints.state, createSavedStateHandle()) }
         }
     }
 }
