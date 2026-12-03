@@ -35,6 +35,22 @@ class EstablishmentMapperTest {
         assertEquals("uid-123", spot.createdBy)
     }
 
+    @Test fun olderPlacesWithoutCategoriesUseTheirCategory() {
+        assertEquals(listOf("Filipino"), valid(good).categories)
+    }
+
+    @Test fun categoriesArrayWins() {
+        val spot = valid(good + ("categories" to listOf("Filipino", "Drinks")))
+        assertEquals(listOf("Filipino", "Drinks"), spot.categories)
+        assertEquals("Filipino, Drinks", spot.categoryLabel)
+    }
+
+    @Test fun badCategoriesArray() {
+        assertEquals("categories should be a non-empty array of text", reason(good + ("categories" to emptyList<String>())))
+        assertEquals("categories should be a non-empty array of text", reason(good + ("categories" to listOf("Café", 3L))))
+        assertEquals("categories should be an array of text, not text", reason(good + ("categories" to "Café")))
+    }
+
     @Test fun wholeNumbersAndLongsAreNumbers() {
         val spot = valid(good + mapOf("ratingSum" to 15.0, "latitude" to 14L, "longitude" to 121L, "ratingCount" to 3.0))
         assertEquals(5.0, spot.rating!!, 0.0)

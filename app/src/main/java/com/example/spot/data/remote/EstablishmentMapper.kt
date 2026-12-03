@@ -10,7 +10,8 @@ object Establishments {
     const val Collection = "establishments"
 
     const val Name = "name"               // text, required
-    const val Category = "category"       // text, required
+    const val Category = "category"       // text, required: the main (first) category, kept for older app versions
+    const val Categories = "categories"   // array of text, 1–3 of the chips; missing on older places = [category]
     const val RatingSum = "ratingSum"     // whole number ≥ 0: the sum of every user's stars (missing = 0)
     const val RatingCount = "ratingCount" // whole number ≥ 0: how many users rated it (missing = 0, "New")
     const val Latitude = "latitude"       // number -90–90, required
@@ -51,6 +52,7 @@ object EstablishmentMapper {
 
         val name = reader.text(Establishments.Name, required = true)
         val category = reader.text(Establishments.Category, required = true)
+        val categories = reader.textList(Establishments.Categories) ?: listOfNotNull(category)
         val ratingSum = reader.wholeNumber(Establishments.RatingSum) ?: 0
         val ratingCount = reader.wholeNumber(Establishments.RatingCount) ?: 0
         val latitude = reader.number(Establishments.Latitude, required = true, range = -90.0..90.0)
@@ -70,7 +72,7 @@ object EstablishmentMapper {
             FoodSpot(
                 id = id,
                 name = name!!,
-                category = category!!,
+                categories = categories,
                 rating = if (ratingCount > 0) ratingSum.toDouble() / ratingCount else null,
                 latitude = latitude!!,
                 longitude = longitude!!,
@@ -89,6 +91,15 @@ object EstablishmentMapper {
             null -> missing(key, required)
             is String -> value.trim().ifEmpty { if (required) problem("$key is empty") else null }
             else -> wrongType(key, "text", value)
+        }
+
+        /** Null when missing; otherwise a non-empty array of non-empty text. */
+        fun textList(key: String): List<String>? = when (val value = data[key]) {
+            null -> null
+            is List<*> -> value.map { (it as? String)?.trim().orEmpty() }
+                .takeIf { it.isNotEmpty() && it.none(String::isEmpty) }
+                ?: problem("$key should be a non-empty array of text")
+            else -> wrongType(key, "an array of text", value)
         }
 
         fun number(key: String, required: Boolean, range: ClosedFloatingPointRange<Double>): Double? = when (val value = data[key]) {

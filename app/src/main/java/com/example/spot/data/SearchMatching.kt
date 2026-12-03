@@ -20,7 +20,7 @@ object SearchMatching {
     fun matches(spot: FoodSpot, query: String): Boolean {
         val words = normalize(query).split(' ').filter { it.isNotEmpty() }
         if (words.isEmpty()) return true // empty query: everything matches
-        val haystack = normalize("${spot.name} ${spot.category}")
+        val haystack = normalize("${spot.name} ${spot.categoryLabel}")
         return words.all { it in haystack }
     }
 }

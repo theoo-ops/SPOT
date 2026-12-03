@@ -10,7 +10,7 @@ import com.example.spot.ui.theme.SpotTheme
 // Previews can't draw Google Maps, so the map area shows its plain blush background.
 
 private val Mockup = SpotDetails(
-    id = "mang-juans-carinderia", name = "Mang Juan's Carinderia", category = "Filipino",
+    id = "mang-juans-carinderia", name = "Mang Juan's Carinderia", categories = listOf("Filipino", "Drinks"),
     rating = 4.6, reviewCount = 120, distanceMeters = 200.0,
     hours = "8:00 AM – 9:00 PM", address = "Golden Country Homes, BatStateU Alangilan",
     latitude = 13.78581, longitude = 121.07400,
@@ -19,7 +19,7 @@ private val Mockup = SpotDetails(
 /** 60-character name, unrated, no distance, no hours, very long address. */
 private val Worst = Mockup.copy(
     id = "worst-long", name = "Kusina ni Aling Rosario at Kakanin sa Kanto — Golden Country",
-    category = "Karinderya", rating = null, reviewCount = null, distanceMeters = null, hours = null,
+    categories = listOf("Karinderya"), rating = null, reviewCount = null, distanceMeters = null, hours = null,
     address = "Blk 12 Lot 34, Phase 3B, Golden Country Homes Subdivision, Brgy. Alangilan, Batangas City, Batangas 4200, Philippines",
 )
 
@@ -51,7 +51,7 @@ private fun DetailsSmallPreview() = PreviewDetails(DetailsUiState.Loaded(Mockup,
 @Preview(name = "6 Only the name (everything optional missing)", widthDp = 360, heightDp = 640)
 @Composable
 private fun DetailsBarePreview() = PreviewDetails(
-    DetailsUiState.Loaded(Worst.copy(name = "Jo's", category = null, address = null), isSaved = false),
+    DetailsUiState.Loaded(Worst.copy(name = "Jo's", categories = emptyList(), address = null), isSaved = false),
 )
 
 @Preview(name = "7 Loading", widthDp = 360, heightDp = 640)

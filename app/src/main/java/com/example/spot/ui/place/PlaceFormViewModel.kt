@@ -43,7 +43,7 @@ enum class PlaceFormStep { Location, Details }
 data class PlaceForm(
     val step: PlaceFormStep,
     val name: String = "",
-    val category: String? = null,
+    val categories: List<String> = emptyList(),
     val address: String = "",
     val hours: String = "",
     val stars: Int? = null,
@@ -54,16 +54,16 @@ data class PlaceForm(
     /** The user changed something (an edit restored after process death keeps their changes). */
     val edited: Boolean = false,
 ) {
-    fun toDraft(): PlaceDraft? = location?.let { PlaceDraft(name, category, it.latitude, it.longitude, address, hours) }
+    fun toDraft(): PlaceDraft? = location?.let { PlaceDraft(name, categories, it.latitude, it.longitude, address, hours) }
 
     /** Only what gets saved, to tell "changed" from "the same as before". */
     fun sameFields() = copy(step = PlaceFormStep.Details, showErrors = false, edited = false, stars = null)
 
     /** Something typed or picked that would be lost by leaving. */
-    fun isStarted() = name.isNotBlank() || category != null || address.isNotBlank() || hours.isNotBlank() || stars != null
+    fun isStarted() = name.isNotBlank() || categories.isNotEmpty() || address.isNotBlank() || hours.isNotBlank() || stars != null
 
     fun toBundle() = Bundle().apply {
-        putString("step", step.name); putString("name", name); putString("category", category)
+        putString("step", step.name); putString("name", name); putStringArrayList("categories", ArrayList(categories))
         putString("address", address); putString("hours", hours); putInt("stars", stars ?: 0)
         location?.let { putDouble("lat", it.latitude); putDouble("lng", it.longitude) }
         putBoolean("showErrors", showErrors); putBoolean("edited", edited)
@@ -73,7 +73,7 @@ data class PlaceForm(
         fun fromBundle(b: Bundle) = PlaceForm(
             step = PlaceFormStep.valueOf(b.getString("step") ?: PlaceFormStep.Details.name),
             name = b.getString("name").orEmpty(),
-            category = b.getString("category"),
+            categories = b.getStringArrayList("categories").orEmpty(),
             address = b.getString("address").orEmpty(),
             hours = b.getString("hours").orEmpty(),
             stars = b.getInt("stars").takeIf { it in 1..5 },
@@ -157,7 +157,7 @@ class PlaceFormViewModel(
             return
         }
         val fromSpot = PlaceForm(
-            step = PlaceFormStep.Details, name = spot.name, category = spot.category,
+            step = PlaceFormStep.Details, name = spot.name, categories = spot.categories,
             address = spot.address, hours = spot.hours, location = spot.location,
         )
         original.value = fromSpot
@@ -203,7 +203,14 @@ class PlaceFormViewModel(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PlaceFormUiState.Loading)
 
     fun setName(value: String) = edit { it.copy(name = value) }
-    fun setCategory(value: String) = edit { it.copy(category = value) }
+    /** Tapping a picked category un-picks it; a 4th can't be picked (the chips are disabled). */
+    fun toggleCategory(value: String) = edit {
+        when {
+            value in it.categories -> it.copy(categories = it.categories - value)
+            it.categories.size >= PlaceRules.CategoriesMax -> it
+            else -> it.copy(categories = it.categories + value)
+        }
+    }
     fun setAddress(value: String) = edit { it.copy(address = value) }
     fun setHours(value: String) = edit { it.copy(hours = value) }
 

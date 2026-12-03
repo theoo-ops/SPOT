@@ -365,7 +365,8 @@
     <string name="place_change_location">Change</string>
     <string name="place_name">Name</string>
     <string name="place_name_hint">e.g. Mang Juan’s Carinderia</string>
-    <string name="place_category">Category</string>
+    <string name="place_category">Categories</string>
+    <string name="place_category_hint">Pick up to %1$d.</string>
     <string name="place_address">Address or landmark (optional)</string>
     <string name="place_address_hint">e.g. Near BatStateU Gate 2</string>
     <string name="place_hours">Opening hours (optional)</string>
@@ -388,7 +389,7 @@
         <item quantity="one">Use %d character or fewer.</item>
         <item quantity="other">Use %d characters or fewer.</item>
     </plurals>
-    <string name="place_error_category">Pick a category.</string>
+    <string name="place_error_category">Pick at least one category.</string>
     <string name="place_duplicate_title">Already on SPOT?</string>
     <string name="place_duplicate_body">%1$s is %2$s from here. If it’s the same place, there’s no need to add it again.</string>
     <string name="place_duplicate_open">Open it</string>

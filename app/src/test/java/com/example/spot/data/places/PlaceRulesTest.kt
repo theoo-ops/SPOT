@@ -13,7 +13,7 @@ import org.junit.Test
 /** break-ui for what users type when they log a place. */
 class PlaceRulesTest {
 
-    private val good = PlaceDraft("Kusina ni Aling Rosario", "Karinderya", 13.785169, 121.072485, "Neptune St", "8 AM – 9 PM")
+    private val good = PlaceDraft("Kusina ni Aling Rosario", listOf("Karinderya"), 13.785169, 121.072485, "Neptune St", "8 AM – 9 PM")
 
     @Test fun aNormalPlaceIsFine() = assertEquals(emptySet<PlaceProblem>(), PlaceRules.problems(good))
 
@@ -43,8 +43,23 @@ class PlaceRulesTest {
     }
 
     @Test fun categoryMustBeOneOfTheChips() {
-        assertEquals(setOf(PlaceProblem.CategoryMissing), PlaceRules.problems(good.copy(category = null)))
-        assertEquals(setOf(PlaceProblem.CategoryMissing), PlaceRules.problems(good.copy(category = "Dessert")))
+        assertEquals(setOf(PlaceProblem.CategoryMissing), PlaceRules.problems(good.copy(categories = emptyList())))
+        assertEquals(setOf(PlaceProblem.CategoryMissing), PlaceRules.problems(good.copy(categories = listOf("Dessert"))))
+        assertEquals(setOf(PlaceProblem.CategoryMissing), PlaceRules.problems(good.copy(categories = listOf("Café", "Dessert"))))
+    }
+
+    @Test fun upToThreeCategories() {
+        assertEquals(emptySet<PlaceProblem>(), PlaceRules.problems(good.copy(categories = listOf("Drinks"))))
+        assertEquals(emptySet<PlaceProblem>(), PlaceRules.problems(good.copy(categories = listOf("Café", "Drinks", "Bakery"))))
+        assertEquals(
+            setOf(PlaceProblem.TooManyCategories),
+            PlaceRules.problems(good.copy(categories = listOf("Café", "Drinks", "Bakery", "Pizza"))),
+        )
+    }
+
+    @Test fun categoriesAreSavedInChipOrderWithoutRepeats() {
+        val cleaned = PlaceRules.clean(good.copy(categories = listOf("Bakery", "Café", "Drinks", "Café")))
+        assertEquals(listOf("Café", "Drinks", "Bakery"), cleaned.categories)
     }
 
     @Test fun longAddressAndHours() {
@@ -58,7 +73,7 @@ class PlaceRulesTest {
     }
 
     private fun spot(id: String, name: String, lat: Double) =
-        FoodSpot(id, name, "Café", null, lat, 121.072485, "", "")
+        FoodSpot(id, name, listOf("Café"), null, lat, 121.072485, "", "")
 
     @Test fun duplicates() {
         val here = GeoPoint(13.785169, 121.072485)

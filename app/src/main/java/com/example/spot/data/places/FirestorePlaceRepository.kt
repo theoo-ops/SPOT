@@ -131,7 +131,8 @@ class FirestorePlaceRepository(
     /** The editable fields, plus the server's time of this edit. */
     private fun fields(d: PlaceDraft): Map<String, Any> = mapOf(
         Establishments.Name to d.name,
-        Establishments.Category to d.category.orEmpty(),
+        Establishments.Category to d.categories.firstOrNull().orEmpty(),
+        Establishments.Categories to d.categories,
         Establishments.Latitude to d.latitude,
         Establishments.Longitude to d.longitude,
         Establishments.Address to d.address,

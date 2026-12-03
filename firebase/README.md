@@ -20,7 +20,8 @@ The app writes these; you normally don't type them by hand.
 | Field | Type | Notes |
 |---|---|---|
 | `name` | string | 2–60 characters in the app. |
-| `category` | string | One of the app's chips: Filipino, Karinderya, Café, Pizza, Milk Tea, Grill, Bakery. To add a category, change `FoodCategories.all` in the app **and** `validCategory` in `firestore.rules`. |
+| `categories` | array of string | 1–3 of the app's chips, no repeats: Filipino, Karinderya, Café, Pizza, Milk Tea, Drinks, Grill, Bakery. Places added before multi-category have none; the app reads `category` as their only one. To add a category, change `FoodCategories.all` in the app **and** both lists in `firestore.rules`. |
+| `category` | string | The first of `categories` (older app versions read only this). |
 | `latitude`, `longitude` | number | Picked on the map. |
 | `address`, `hours` | string | Optional, may be empty. Up to 120 and 60 characters. |
 | `isActive` | boolean | `false` hides the place. "Remove" in the app sets it; nothing is ever deleted, so ratings never point at nothing. |

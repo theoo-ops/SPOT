@@ -24,13 +24,22 @@ service cloud.firestore {
 
     // The app's category chips (FoodCategories.all). Add a category there AND here.
     function validCategory(c) {
-      return c in ['Filipino', 'Karinderya', 'Café', 'Pizza', 'Milk Tea', 'Grill', 'Bakery'];
+      return c in ['Filipino', 'Karinderya', 'Café', 'Pizza', 'Milk Tea', 'Drinks', 'Grill', 'Bakery'];
+    }
+
+    // 1 to 3 of the chips, no repeats; `category` is the first one (older app versions read only that).
+    function validCategories(d) {
+      return d.categories is list && d.categories.size() >= 1 && d.categories.size() <= 3
+        && d.categories.toSet().size() == d.categories.size()
+        && d.categories.toSet().difference(['Filipino', 'Karinderya', 'Café', 'Pizza', 'Milk Tea', 'Drinks', 'Grill', 'Bakery'].toSet()).size() == 0
+        && d.category == d.categories[0];
     }
 
     // Every field a user can type or pick, as it is after the write.
     function validPlace(d) {
       return text(d.name, 2, 240)
         && d.category is string && validCategory(d.category)
+        && validCategories(d)
         && d.latitude is number && d.latitude >= -90 && d.latitude <= 90
         && d.longitude is number && d.longitude >= -180 && d.longitude <= 180
         && text(d.address, 0, 480)
@@ -39,7 +48,7 @@ service cloud.firestore {
     }
 
     function placeFields() {
-      return ['name', 'category', 'latitude', 'longitude', 'address', 'hours', 'isActive',
+      return ['name', 'category', 'categories', 'latitude', 'longitude', 'address', 'hours', 'isActive',
               'createdBy', 'createdAt', 'updatedAt', 'ratingSum', 'ratingCount'];
     }
 
@@ -73,7 +82,7 @@ service cloud.firestore {
       allow update: if verified()
         && resource.data.createdBy == request.auth.uid
         && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['name', 'category', 'latitude', 'longitude', 'address', 'hours', 'isActive', 'updatedAt'])
+             .hasOnly(['name', 'category', 'categories', 'latitude', 'longitude', 'address', 'hours', 'isActive', 'updatedAt'])
         && validPlace(request.resource.data)
         && request.resource.data.updatedAt == request.time;
 

@@ -68,7 +68,7 @@ class HomeViewModel(
         selectedCategory,
     ) { spots, reference, selected ->
         val origin = reference.origin // a precise live fix, else the pin; null: hide distances
-        val filtered = spots.filter { selected == null || it.category == selected }
+        val filtered = spots.filter { selected == null || selected in it.categories }
         HomeUiState(
             isLoading = false,
             greeting = Greeting.at(clock()),
@@ -101,6 +101,6 @@ class HomeViewModel(
 }
 
 internal fun FoodSpot.toItem(distanceLabel: String?) = SpotItem(
-    id = id, name = name, category = category, rating = rating,
+    id = id, name = name, category = categoryLabel, rating = rating,
     distanceLabel = distanceLabel,
 )

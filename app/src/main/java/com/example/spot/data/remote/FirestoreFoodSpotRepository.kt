@@ -109,7 +109,7 @@ class FirestoreFoodSpotRepository(
     override suspend fun getSpot(id: String): FoodSpot? = loadedSpots().firstOrNull { it.id == id }
 
     override suspend fun search(query: String, category: String?): List<FoodSpot> =
-        loadedSpots().filter { (category == null || it.category == category) && SearchMatching.matches(it, query) }
+        loadedSpots().filter { (category == null || category in it.categories) && SearchMatching.matches(it, query) }
 
     override fun refresh() = attempts.update { it + 1 }
 

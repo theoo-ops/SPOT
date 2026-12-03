@@ -28,7 +28,7 @@ object DebugData {
 private fun spotNorthOfReference(
     id: String, name: String, category: String, rating: Double?, meters: Double,
 ) = FoodSpot(
-    id = id, name = name, category = category, rating = rating,
+    id = id, name = name, categories = listOf(category), rating = rating,
     latitude = SpotGeo.ReferencePoint.latitude + meters / 110_574.0,
     longitude = SpotGeo.ReferencePoint.longitude,
     address = "Alangilan, Batangas City", hours = "8:00 AM – 9:00 PM",
