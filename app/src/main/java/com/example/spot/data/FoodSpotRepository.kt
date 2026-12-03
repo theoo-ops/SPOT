@@ -50,5 +50,5 @@ object FoodCategories {
      * Chip order on Home. A category may have no spots yet (Bakery in the seed data);
      * Home shows its empty state for it.
      */
-    val all = listOf("Filipino", "Karinderya", "Café", "Pizza", "Milk Tea", "Grill", "Bakery")
+    val all = listOf("Filipino", "Karinderya", "Café", "Pizza", "Milk Tea", "Drinks", "Grill", "Bakery")
 }

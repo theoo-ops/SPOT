@@ -11,8 +11,12 @@ class ReferencePointTest {
     private val here = LocationState.Available(13.7900, 121.0800, accuracyMeters = 8f, isPrecise = true)
     private val nbsp = ' '
 
-    @Test fun pinWinsOverLiveLocation() {
-        assertEquals(ReferencePoint.Pin(pin), referencePointOf(pin, here))
+    @Test fun liveLocationWinsOverPin() {
+        assertEquals(ReferencePoint.Live(here.point), referencePointOf(pin, here))
+    }
+
+    @Test fun pinStandsInForApproximateLocation() {
+        assertEquals(ReferencePoint.Pin(pin), referencePointOf(pin, here.copy(isPrecise = false)))
     }
 
     @Test fun preciseLiveLocationWithoutPin() {

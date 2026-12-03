@@ -2,15 +2,22 @@ package com.example.spot.di
 
 import android.content.Context
 import android.util.Log
+import com.example.spot.BuildConfig
 import com.example.spot.R
 import com.example.spot.data.FoodSpotRepository
 import com.example.spot.data.auth.AuthRepository
 import com.example.spot.data.auth.CredentialManagerGoogleIdTokenSource
 import com.example.spot.data.auth.FirebaseAuthRepository
 import com.example.spot.data.auth.InMemoryAuthRepository
+import com.example.spot.data.directions.DirectionsRepository
+import com.example.spot.data.directions.FakeDirectionsRepository
+import com.example.spot.data.directions.OsrmRoutesRepository
 import com.example.spot.data.fake.DebugData
 import com.example.spot.data.fake.FakeFoodSpotRepository
 import com.example.spot.data.fake.SeedFoodSpots
+import com.example.spot.data.places.FirestorePlaceRepository
+import com.example.spot.data.places.InMemoryPlaceRepository
+import com.example.spot.data.places.PlaceRepository
 import com.example.spot.data.pin.DataStorePinRepository
 import com.example.spot.data.pin.InMemoryPinRepository
 import com.example.spot.data.pin.PinRepository
@@ -22,6 +29,7 @@ import com.example.spot.data.profile.UserDocuments
 import com.example.spot.data.saved.DataStoreSavedSpotsRepository
 import com.example.spot.data.saved.FirestoreSavedSpotsRepository
 import com.example.spot.data.saved.InMemorySavedSpotsRepository
+import com.example.spot.data.saved.OfflineSavedOnlySpots
 import com.example.spot.data.saved.SavedSpotsRepository
 import com.example.spot.data.saved.savedSpotsDataStore
 import com.example.spot.data.remote.FirestoreFoodSpotRepository
@@ -72,12 +80,30 @@ object AppGraph {
     }
 
     /** Cloud Firestore; DebugData.Enabled swaps in the in-memory worst-case data instead. */
+    private val debugSpots by lazy { FakeFoodSpotRepository(spots = DebugData.spotsOr(SeedFoodSpots)) }
     val foodSpotRepository: FoodSpotRepository by lazy {
-        if (DebugData.Enabled) FakeFoodSpotRepository(spots = DebugData.spotsOr(SeedFoodSpots))
+        if (DebugData.Enabled) debugSpots
         else FirestoreFoodSpotRepository(firestore, appScope)
+    }
+
+    /** What Home, Explore, Search and the offline banner list: only the saved spots while offline. */
+    val listedSpotRepository: FoodSpotRepository by lazy {
+        OfflineSavedOnlySpots(foodSpotRepository, savedSpotsRepository, networkMonitor)
+    }
+
+    /** Logging, editing and rating places (users add every place in the app). */
+    val placeRepository: PlaceRepository by lazy {
+        if (DebugData.Enabled) InMemoryPlaceRepository(debugSpots)
+        else FirestorePlaceRepository(firestore, authRepository.authState, networkMonitor) { Log.w("SpotPlaces", it) }
     }
     val networkMonitor: NetworkMonitor by lazy { ConnectivityNetworkMonitor(appContext, appScope) }
     val userLocationProvider: UserLocationProvider by lazy { FusedUserLocationProvider(appContext, appScope) }
+
+    /** Get Directions, inside SPOT: free OpenStreetMap routing (OSRM); DebugData draws a made-up route. */
+    val directionsRepository: DirectionsRepository by lazy {
+        if (DebugData.Enabled) FakeDirectionsRepository()
+        else OsrmRoutesRepository(networkMonitor, userAgent = "SPOT-Android/${BuildConfig.VERSION_NAME}") { Log.w("SpotDirections", it) }
+    }
 
     /** "My pin": on this phone only, for the signed-in account; cleared when that account signs out. */
     val pinRepository: PinRepository by lazy {

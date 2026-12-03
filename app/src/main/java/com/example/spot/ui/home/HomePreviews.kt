@@ -21,17 +21,17 @@ private val DemoSpots: List<SpotItem> = SeedFoodSpots
 /** Realistic worst cases, spread across the first rows (what's on screen). */
 private val WorstSpots = listOf(
     SpotItem("w1", "Aling Rosario's Lutong Bahay at Kakanin sa Kanto ng Golden Country Homes Phase 2",
-        "Karinderya", 4.95, Distance.format(8.0), null),
-    SpotItem("w2", "Jo's", "Café", 5.0, Distance.format(995.0), null),
+        "Karinderya", 4.95, Distance.format(8.0)),
+    SpotItem("w2", "Jo's", "Café", 5.0, Distance.format(995.0)),
     SpotItem("w3", "Samgyupsal & Korean BBQ Unlimited — Alangilan", "Korean BBQ & Samgyupsal",
-        3.0, Distance.format(12_449.0), null),
-    SpotItem("w4", "Kape ☕ at Pandesal ni Mang Totoy", "Bakery", 4.25, Distance.format(1_050.0), null),
-    SpotItem("w5", "Bánh Mì & Phở Corner", "Vietnamese", null, Distance.format(250_000.0), null), // no ratings yet
+        3.0, Distance.format(12_449.0)),
+    SpotItem("w4", "Kape ☕ at Pandesal ni Mang Totoy", "Bakery", 4.25, Distance.format(1_050.0)),
+    SpotItem("w5", "Bánh Mì & Phở Corner", "Vietnamese", null, Distance.format(250_000.0)), // no ratings yet
 )
 
 private val HundredSpots = List(100) { i ->
     SpotItem("h$i", "Food Spot #${i + 1}", listOf("Filipino", "Café", "Pizza", "Grill")[i % 4],
-        4.0 + (i % 10) / 10.0, Distance.format(150.0 + i * 37), null)
+        4.0 + (i % 10) / 10.0, Distance.format(150.0 + i * 37))
 }
 
 @Composable
@@ -58,6 +58,10 @@ private fun HomeWorstLargeFontPreview() = PreviewHome(HomeUiState(isLoading = fa
 @Preview(name = "4 Empty chip (Bakery)", widthDp = 360, heightDp = 800)
 @Composable
 private fun HomeEmptyPreview() = PreviewHome(HomeUiState(isLoading = false, selectedCategory = "Bakery"))
+
+@Preview(name = "Location off")
+@Composable
+private fun HomeLocationOffPreview() = PreviewHome(HomeUiState(isLoading = false, locationOff = LocationOff.ServicesOff))
 
 @Preview(name = "5 One spot", widthDp = 360, heightDp = 800)
 @Composable

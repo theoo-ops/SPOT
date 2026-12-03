@@ -85,8 +85,8 @@ class FakeUserLocationProvider(
 }
 
 object SpotGeo {
-    /** PLACEHOLDER for Golden Country Homes, near BatStateU Alangilan. Replace with the real point. */
-    val ReferencePoint = GeoPoint(latitude = 13.7840, longitude = 121.0740)
+    /** Golden Country Homes, Alangilan: the Alfamart on Neptune Street (OpenStreetMap). Where the map opens without a location. */
+    val ReferencePoint = GeoPoint(latitude = 13.785169, longitude = 121.072485)
 }
 
 /** The one place distances are computed and formatted. */

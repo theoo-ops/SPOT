@@ -28,7 +28,7 @@ object DebugData {
 private fun spotNorthOfReference(
     id: String, name: String, category: String, rating: Double?, meters: Double,
 ) = FoodSpot(
-    id = id, name = name, category = category, rating = rating,
+    id = id, name = name, categories = listOf(category), rating = rating,
     latitude = SpotGeo.ReferencePoint.latitude + meters / 110_574.0,
     longitude = SpotGeo.ReferencePoint.longitude,
     address = "Alangilan, Batangas City", hours = "8:00 AM – 9:00 PM",
@@ -36,10 +36,9 @@ private fun spotNorthOfReference(
 
 /** Realistic worst cases: long, short, accented, emoji, unrated, far away. */
 val WorstCaseSpots = listOf(
-    // 60 characters, no rating, no photo
+    // 60 characters, no rating
     spotNorthOfReference("worst-long", "Kusina ni Aling Rosario at Kakanin sa Kanto — Golden Country", "Karinderya", null, 8.0),
-    spotNorthOfReference("worst-short", "Jo's", "Café", 5.0, 995.0)
-        .copy(photoUrl = "https://example.invalid/missing-photo.webp"), // broken URL: placeholder, no crash
+    spotNorthOfReference("worst-short", "Jo's", "Café", 5.0, 995.0),
     spotNorthOfReference("worst-accents", "Bánh Mì & Phở Corner", "Vietnamese", 4.25, 1_050.0),
     spotNorthOfReference("worst-emoji", "Kape ☕ at Pandesal ni Mang Totoy", "Bakery", 3.9, 2_400.0),
     spotNorthOfReference("worst-symbols", "100% Pure Ube (Halo-Halo) #1 & More!", "Dessert", 4.95, 12_449.0),

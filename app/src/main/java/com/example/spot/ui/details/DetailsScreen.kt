@@ -1,6 +1,5 @@
 package com.example.spot.ui.details
 
-import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,12 +20,15 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -36,43 +38,81 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.spot.R
+import com.example.spot.data.places.RateResult
+import com.example.spot.ui.place.PlaceMessage
 import kotlinx.coroutines.launch
 
 @Composable
 fun DetailsRoute(
     onBack: () -> Unit,
+    onEdit: (String) -> Unit,
+    onDirections: (String) -> Unit,
+    message: PlaceMessage?,
+    onMessageShown: () -> Unit,
     viewModel: DetailsViewModel = viewModel(factory = DetailsViewModel.Factory),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val context = LocalContext.current
     val snackbarHost = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val noMapsApp = stringResource(R.string.details_no_maps_app)
+    val resources = LocalResources.current
+
+    // "Place added" and friends, handed over by the place form.
+    LaunchedEffect(message) {
+        if (message != null) {
+            onMessageShown() // first: a rotation mid-snackbar must not show it twice
+            scope.launch { snackbarHost.showSnackbar(resources.getString(message.text()), withDismissAction = true) }
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.detailsEvents.collect { event ->
+            when (event) {
+                is DetailsEvent.Rated -> {
+                    snackbarHost.currentSnackbarData?.dismiss()
+                    launch { snackbarHost.showSnackbar(resources.getString(event.result.text()), withDismissAction = true) }
+                }
+                DetailsEvent.Removed -> onBack()
+                DetailsEvent.RemoveFailed -> launch {
+                    snackbarHost.showSnackbar(resources.getString(R.string.details_msg_remove_failed), withDismissAction = true)
+                }
+            }
+        }
+    }
     DetailsScreen(
         state = state,
         snackbarHost = snackbarHost,
         onBack = onBack,
         onToggleSaved = viewModel::toggleSaved,
-        onGetDirections = { spot ->
-            if (!openDirections(context, spot.latitude, spot.longitude)) {
-                scope.launch { snackbarHost.showSnackbar(noMapsApp) }
-            }
-        },
+        onGetDirections = { spot -> onDirections(spot.id) }, // inside SPOT
+        onRate = viewModel::rate,
+        onEdit = { (state as? DetailsUiState.Loaded)?.let { onEdit(it.spot.id) } },
+        onRemove = viewModel::remove,
     )
 }
 
+private fun PlaceMessage.text() = when (this) {
+    PlaceMessage.Added -> R.string.place_msg_added
+    PlaceMessage.AddedPending -> R.string.place_msg_added_pending
+    PlaceMessage.Updated -> R.string.place_msg_updated
+    PlaceMessage.UpdatedPending -> R.string.place_msg_updated_pending
+}
+
+private fun RateResult.text() = when (this) {
+    RateResult.Saved -> R.string.details_msg_rated
+    RateResult.Offline -> R.string.details_msg_rate_offline
+    RateResult.Gone -> R.string.details_msg_gone
+    RateResult.NotAllowed, RateResult.Failed -> R.string.details_msg_rate_failed
+}
+
 /**
- * Full screen, edge to edge: the photo runs behind the status bar, so this screen handles its own
- * insets (SpotApp gives it no padding). Hero and details scroll; the two actions stay pinned.
+ * Full screen, edge to edge: the map runs behind the status bar, so this screen handles its own
+ * insets (SpotApp gives it no padding). Map and details scroll; Get Directions stays pinned.
  */
 @Composable
 fun DetailsScreen(
@@ -82,23 +122,24 @@ fun DetailsScreen(
     onToggleSaved: () -> Unit,
     onGetDirections: (SpotDetails) -> Unit,
     modifier: Modifier = Modifier,
+    onRate: (Int) -> Unit = {},
+    onEdit: () -> Unit = {},
+    onRemove: () -> Unit = {},
 ) {
     val horizontalSafe = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)
     val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
     val topBarHeight = statusTop + TopBarHeight
     val loaded = state as? DetailsUiState.Loaded
-    var showPhoto by rememberSaveable { mutableStateOf(false) }
+    var confirmRemove by rememberSaveable { mutableStateOf(false) }
 
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest)) {
-        val heroHeight = maxHeight * HeroFraction // landscape and split screen: shorter photo, more room for details
+        val heroHeight = maxHeight * HeroFraction // landscape and split screen: shorter map, more room for details
         val scroll = rememberScrollState()
         val density = LocalDensity.current
-        // Once the photo has scrolled up under the buttons, give the status bar a plain background.
+        // Once the map has scrolled up under the buttons, give the status bar a plain background.
         val collapsed by remember(heroHeight, topBarHeight) {
             derivedStateOf { scroll.value >= with(density) { (heroHeight - topBarHeight).toPx() } }
         }
-        val hasPhoto = loaded?.spot?.photoUrl != null
-        StatusBarIcons(light = hasPhoto && !collapsed && state !is DetailsUiState.NotFound)
 
         when (state) {
             DetailsUiState.NotFound -> NotFoundContent(onBack, Modifier.windowInsetsPadding(horizontalSafe))
@@ -106,8 +147,17 @@ fun DetailsScreen(
                 Box(Modifier.weight(1f).fillMaxWidth()) {
                     Column(Modifier.fillMaxSize().verticalScroll(scroll)) {
                         if (loaded != null) {
-                            DetailsHero(loaded.spot.photoUrl, heroHeight, statusTop)
-                            DetailsBody(loaded.spot, Modifier.windowInsetsPadding(horizontalSafe))
+                            DetailsHero(loaded.spot, heroHeight)
+                            DetailsBody(
+                                spot = loaded.spot,
+                                myStars = loaded.myStars,
+                                rating = loaded.rating,
+                                isMine = loaded.isMine,
+                                onRate = onRate,
+                                onEdit = onEdit,
+                                onRemove = { confirmRemove = true },
+                                modifier = Modifier.windowInsetsPadding(horizontalSafe),
+                            )
                         } else {
                             LoadingContent(heroHeight, Modifier.windowInsetsPadding(horizontalSafe))
                         }
@@ -116,18 +166,15 @@ fun DetailsScreen(
                 }
                 if (loaded != null) {
                     DetailsActions(
-                        hasPhoto = hasPhoto,
                         showTopDivider = scroll.canScrollForward, // more content hides behind the actions
                         onGetDirections = { onGetDirections(loaded.spot) },
-                        onViewPhotos = { showPhoto = true },
                         modifier = Modifier.windowInsetsPadding(horizontalSafe),
                     )
                 }
             }
         }
 
-        // Pinned back and heart, over the photo (or over a plain bar once it scrolled away).
-        if (hasPhoto && !collapsed) TopScrim(topBarHeight)
+        // Pinned back and heart, over the map (or over a plain bar once it scrolled away).
         if (collapsed && state !is DetailsUiState.NotFound) {
             Box(
                 Modifier.fillMaxWidth().height(topBarHeight).background(MaterialTheme.colorScheme.surfaceContainerLowest),
@@ -153,21 +200,18 @@ fun DetailsScreen(
         }
     }
 
-    val photo = loaded?.spot?.photoUrl
-    if (showPhoto && loaded != null && photo != null) {
-        PhotoViewer(photoUrl = photo, name = loaded.spot.name, onDismiss = { showPhoto = false })
-    }
-}
-
-/** White status bar icons over the photo's scrim; dark ones everywhere else (and again on leaving). */
-@Composable
-private fun StatusBarIcons(light: Boolean) {
-    val activity = LocalActivity.current ?: return // previews
-    val view = LocalView.current
-    DisposableEffect(light) {
-        val controller = WindowCompat.getInsetsController(activity.window, view)
-        controller.isAppearanceLightStatusBars = !light
-        onDispose { controller.isAppearanceLightStatusBars = true }
+    if (confirmRemove && loaded != null) {
+        AlertDialog(
+            onDismissRequest = { confirmRemove = false },
+            title = { Text(stringResource(R.string.details_remove_title)) },
+            text = { Text(stringResource(R.string.details_remove_body, loaded.spot.name)) },
+            confirmButton = {
+                TextButton(onClick = { confirmRemove = false; onRemove() }) {
+                    Text(stringResource(R.string.details_remove_confirm), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmRemove = false }) { Text(stringResource(R.string.details_cancel)) } },
+        )
     }
 }
 

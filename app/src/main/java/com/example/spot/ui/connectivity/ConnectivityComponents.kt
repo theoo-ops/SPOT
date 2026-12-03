@@ -62,11 +62,12 @@ import com.example.spot.ui.motion.rememberPressScale
 fun ConnectivityFrame(
     replaceWhenEmpty: Boolean,
     modifier: Modifier = Modifier,
+    onAddPlace: () -> Unit = {},
     viewModel: ConnectivityViewModel = viewModel(factory = ConnectivityViewModel.Factory),
     content: @Composable () -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    ConnectivityFrame(state, onRetry = viewModel::retry, replaceWhenEmpty = replaceWhenEmpty, modifier = modifier, content = content)
+    ConnectivityFrame(state, onRetry = viewModel::retry, replaceWhenEmpty = replaceWhenEmpty, modifier = modifier, onAddPlace = onAddPlace, content = content)
 }
 
 @Composable
@@ -75,13 +76,19 @@ fun ConnectivityFrame(
     onRetry: () -> Unit,
     replaceWhenEmpty: Boolean,
     modifier: Modifier = Modifier,
+    onAddPlace: () -> Unit = {},
     content: @Composable () -> Unit,
 ) {
     Column(modifier.fillMaxSize()) {
         OfflineBanner(state.banner)
         Box(Modifier.weight(1f).fillMaxWidth()) {
             val blocking = state.blocking
-            if (replaceWhenEmpty && blocking != null) BlockingState(blocking, onRetry) else content()
+            when {
+                !replaceWhenEmpty || blocking == null -> content()
+                // An empty SPOT isn't an error: the way forward is adding the first place.
+                blocking == BlockingReason.NoSpotsYet -> BlockingState(blocking, onRetry = onAddPlace, action = R.string.connectivity_empty_action)
+                else -> BlockingState(blocking, onRetry)
+            }
         }
     }
 }
@@ -163,7 +170,7 @@ private fun BlockingReason.copy() = when (this) {
 
 /** Centered and scrollable (200% font, landscape). One clear action. */
 @Composable
-fun BlockingState(reason: BlockingReason, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun BlockingState(reason: BlockingReason, onRetry: () -> Unit, modifier: Modifier = Modifier, @StringRes action: Int = R.string.connectivity_try_again) {
     val copy = reason.copy()
     Column(
         modifier = modifier
@@ -203,7 +210,7 @@ fun BlockingState(reason: BlockingReason, onRetry: () -> Unit, modifier: Modifie
             interactionSource = interaction,
             modifier = Modifier.heightIn(min = 48.dp).graphicsLayer { scaleX = scale.value; scaleY = scale.value },
         ) {
-            Text(stringResource(R.string.connectivity_try_again))
+            Text(stringResource(action))
         }
     }
 }

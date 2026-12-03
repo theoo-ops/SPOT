@@ -10,6 +10,7 @@ import com.example.spot.data.FoodSpotRepository
 import com.example.spot.data.model.FoodSpot
 import com.example.spot.di.AppGraph
 import com.example.spot.location.Distance
+import com.example.spot.location.LocationState
 import com.example.spot.location.ReferencePoint
 import com.example.spot.location.isPin
 import com.example.spot.location.origin
@@ -41,8 +42,24 @@ data class SpotItem(
     val rating: Double?,
     /** Null when there is no trustworthy location: the card shows the category only. */
     val distanceLabel: String?,
-    val photoUrl: String?,
 )
+
+/** Why Home lists nothing near you: there is no pin and no precise live location. */
+enum class LocationOff { NoPermission, ServicesOff, Approximate }
+
+/**
+ * Nearby needs somewhere to measure from. Null: there is one (a precise fix or the pin), or a fix is on
+ * its way (the list keeps loading). Otherwise the reason, and Home shows "Turn on location" instead.
+ */
+fun locationOff(reference: ReferencePoint, location: LocationState): LocationOff? = when {
+    reference.origin != null -> null
+    else -> when (location) {
+        LocationState.Loading -> null
+        LocationState.PermissionDenied -> LocationOff.NoPermission
+        LocationState.Unavailable -> LocationOff.ServicesOff
+        is LocationState.Available -> LocationOff.Approximate // a precise fix would have been the origin
+    }
+}
 
 @Immutable
 data class HomeUiState(
@@ -53,11 +70,15 @@ data class HomeUiState(
     val selectedCategory: String? = null,
     /** Filtered by [selectedCategory]; nearest first when distances are known, else repository order. */
     val spots: List<SpotItem> = emptyList(),
+    /** Non-null: no location, so [spots] is empty and Home asks to turn location on. */
+    val locationOff: LocationOff? = null,
 )
 
 class HomeViewModel(
     repository: FoodSpotRepository,
     referencePoints: Flow<ReferencePoint>,
+    location: Flow<LocationState>,
+    private val refreshLocation: () -> Unit = {},
     private val clock: () -> LocalTime = { LocalTime.now() },
 ) : ViewModel() {
 
@@ -66,16 +87,18 @@ class HomeViewModel(
     val uiState: StateFlow<HomeUiState> = combine(
         repository.observeSpots(),
         referencePoints,
+        location,
         selectedCategory,
-    ) { spots, reference, selected ->
-        val origin = reference.origin // the pin, else a precise live fix; null: hide distances
-        val filtered = spots.filter { selected == null || it.category == selected }
+    ) { spots, reference, live, selected ->
+        val origin = reference.origin // a precise live fix, else the pin; null: nothing is "nearby"
+        val filtered = spots.filter { selected == null || selected in it.categories }
         HomeUiState(
-            isLoading = false,
+            isLoading = origin == null && live == LocationState.Loading, // waiting for the first fix
             greeting = Greeting.at(clock()),
             selectedCategory = selected,
+            locationOff = locationOff(reference, live),
             spots = if (origin == null) {
-                filtered.map { it.toItem(distanceLabel = null) }
+                emptyList()
             } else {
                 filtered
                     .map { it to Distance.meters(origin, it.location) }
@@ -89,6 +112,9 @@ class HomeViewModel(
         initialValue = HomeUiState(greeting = Greeting.at(clock())),
     )
 
+    /** After "Turn on location": permission granted, or location switched on. */
+    fun onLocationTurnedOn() = refreshLocation()
+
     /** null selects "All". */
     fun selectCategory(category: String?) {
         selectedCategory.value = category
@@ -96,12 +122,18 @@ class HomeViewModel(
 
     companion object {
         val Factory = viewModelFactory {
-            initializer { HomeViewModel(AppGraph.foodSpotRepository, AppGraph.referencePoints.state) }
+            initializer { HomeViewModel(
+                    AppGraph.listedSpotRepository,
+                    AppGraph.referencePoints.state,
+                    AppGraph.userLocationProvider.state,
+                    refreshLocation = AppGraph.userLocationProvider::refresh,
+                )
+            }
         }
     }
 }
 
 internal fun FoodSpot.toItem(distanceLabel: String?) = SpotItem(
-    id = id, name = name, category = category, rating = rating,
-    distanceLabel = distanceLabel, photoUrl = photoUrl,
+    id = id, name = name, category = categoryLabel, rating = rating,
+    distanceLabel = distanceLabel,
 )

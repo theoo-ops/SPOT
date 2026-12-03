@@ -23,7 +23,7 @@ private fun items(spots: List<FoodSpot>, withDistance: Boolean = true): List<Spo
         .sortedBy { it.second }
         .map { (spot, m) -> spot.toItem(if (withDistance) Distance.format(m) else null) }
 
-private val Pizza = items(SeedFoodSpots.filter { it.category == "Pizza" })
+private val Pizza = items(SeedFoodSpots.filter { "Pizza" in it.categories })
 private val Worst = items(WorstCaseSpots)
 
 @Composable
