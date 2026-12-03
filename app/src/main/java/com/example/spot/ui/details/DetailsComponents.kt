@@ -160,9 +160,11 @@ internal fun DetailsBody(
         )
         Spacer(Modifier.height(8.dp))
         MetaRow(spot.rating, spot.reviewCount, spot.distanceMeters, spot.distanceFromPin)
-        spot.category?.let {
+        if (spot.categories.isNotEmpty()) {
             Spacer(Modifier.height(16.dp))
-            CategoryChip(it)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                spot.categories.forEach { CategoryChip(it) }
+            }
         }
         if (spot.hours != null || spot.address != null) Spacer(Modifier.height(24.dp))
         Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {

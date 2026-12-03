@@ -5,7 +5,8 @@ data class GeoPoint(val latitude: Double, val longitude: Double)
 data class FoodSpot(
     val id: String,
     val name: String,
-    val category: String,
+    /** One or more of FoodCategories.all, in chip order; the first is the main one. */
+    val categories: List<String>,
     /** Average of the users' 1–5 star ratings, or null when nobody has rated the spot yet ("New"). */
     val rating: Double?,
     val latitude: Double,
@@ -19,4 +20,7 @@ data class FoodSpot(
     val createdBy: String? = null,
 ) {
     val location: GeoPoint get() = GeoPoint(latitude, longitude)
+
+    /** "Café, Drinks": what cards and search show. */
+    val categoryLabel: String get() = categories.joinToString(", ")
 }

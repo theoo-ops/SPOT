@@ -53,7 +53,8 @@ sealed interface DetailsUiState {
 data class SpotDetails(
     val id: String,
     val name: String,
-    val category: String?,
+    /** Empty when unknown: no chips. */
+    val categories: List<String>,
     /** null = nobody has rated it yet: shows "New", like Home. */
     val rating: Double?,
     /** Number of ratings; null when nobody has rated it: "(12 ratings)" is hidden. */
@@ -71,7 +72,7 @@ data class SpotDetails(
 internal fun FoodSpot.toDetails(origin: GeoPoint?, fromPin: Boolean = false) = SpotDetails(
     id = id,
     name = name,
-    category = category.takeIf { it.isNotBlank() },
+    categories = categories.filter { it.isNotBlank() },
     rating = rating,
     reviewCount = reviewCount,
     distanceMeters = origin?.let { Distance.meters(it, location) },

@@ -111,10 +111,10 @@ class ExploreViewModel(
         val reference = referencePointOf(pin?.point, location)
         val origin = reference.origin
         val visible = spots
-            .filter { category == null || it.category == category }
+            .filter { category == null || category in it.categories }
             .filter { filters.matches(it.rating, origin?.let { o -> Distance.meters(o, it.location) }) }
             .map {
-                MapSpot(it.id, it.name, it.category, it.rating, it.location, Distance.label(reference, it.location))
+                MapSpot(it.id, it.name, it.categoryLabel, it.rating, it.location, Distance.label(reference, it.location))
             }
         val nearby = pin?.let { p ->
             visible.map { it to Distance.meters(p.point, it.position) }

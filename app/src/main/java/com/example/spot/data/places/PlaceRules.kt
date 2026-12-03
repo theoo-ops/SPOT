@@ -10,7 +10,8 @@ import com.example.spot.location.Distance
 /** What the user fills in on Add a place / Edit place. */
 data class PlaceDraft(
     val name: String,
-    val category: String?,
+    /** In the order picked; [PlaceRules.clean] puts them in chip order. */
+    val categories: List<String>,
     val latitude: Double,
     val longitude: Double,
     val address: String = "",
@@ -19,7 +20,7 @@ data class PlaceDraft(
     val location: GeoPoint get() = GeoPoint(latitude, longitude)
 }
 
-enum class PlaceProblem { NameMissing, NameTooShort, NameTooLong, CategoryMissing, AddressTooLong, HoursTooLong, BadLocation }
+enum class PlaceProblem { NameMissing, NameTooShort, NameTooLong, CategoryMissing, TooManyCategories, AddressTooLong, HoursTooLong, BadLocation }
 
 /**
  * The limits for a logged place, in VISIBLE characters (an emoji counts as one, as in profile names).
@@ -30,6 +31,7 @@ object PlaceRules {
     const val NameMax = 60
     const val AddressMax = 120
     const val HoursMax = 60
+    const val CategoriesMax = 3
     const val StorageUnitsPerCharacter = 4
 
     /** Within this distance, any existing spot may be the same place. */
@@ -47,6 +49,7 @@ object PlaceRules {
         name = cleanText(draft.name),
         address = cleanText(draft.address),
         hours = cleanText(draft.hours),
+        categories = draft.categories.distinct().sortedBy { categories.indexOf(it) },
     )
 
     fun cleanText(text: String) = text.replace(Whitespace, " ").trim()
@@ -65,7 +68,8 @@ object PlaceRules {
             nameLength < NameMin -> add(PlaceProblem.NameTooShort)
             tooLong(d.name, NameMax) -> add(PlaceProblem.NameTooLong)
         }
-        if (d.category == null || d.category !in categories) add(PlaceProblem.CategoryMissing)
+        if (d.categories.isEmpty() || d.categories.any { it !in categories }) add(PlaceProblem.CategoryMissing)
+        if (d.categories.size > CategoriesMax) add(PlaceProblem.TooManyCategories)
         if (tooLong(d.address, AddressMax)) add(PlaceProblem.AddressTooLong)
         if (tooLong(d.hours, HoursMax)) add(PlaceProblem.HoursTooLong)
         val validPoint = d.latitude.isFinite() && d.longitude.isFinite() &&

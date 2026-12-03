@@ -137,7 +137,7 @@ fun PlaceFormRoute(
         snackbarHost = snackbarHost,
         onClose = onClose,
         onName = viewModel::setName,
-        onCategory = viewModel::setCategory,
+        onCategory = viewModel::toggleCategory,
         onAddress = viewModel::setAddress,
         onHours = viewModel::setHours,
         onStars = viewModel::setStars,
@@ -342,8 +342,17 @@ private fun DetailsStep(
 
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(stringResource(R.string.place_category), style = MaterialTheme.typography.titleSmall)
+                Text(
+                    stringResource(R.string.place_category_hint, PlaceRules.CategoriesMax),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                val full = form.categories.size >= PlaceRules.CategoriesMax
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PlaceRules.categories.forEach { c -> CategoryChip(c, selected = c == form.category, onClick = { onCategory(c) }) }
+                    PlaceRules.categories.forEach { c ->
+                        val picked = c in form.categories
+                        CategoryChip(c, selected = picked, enabled = picked || !full, onClick = { onCategory(c) })
+                    }
                 }
                 if (PlaceProblem.CategoryMissing in problems) ErrorText(R.string.place_error_category)
             }
@@ -461,6 +470,7 @@ private fun problemText(problem: PlaceProblem, max: Int): String = when (problem
     PlaceProblem.NameTooShort -> pluralStringResource(R.plurals.place_error_name_short, PlaceRules.NameMin, PlaceRules.NameMin)
     PlaceProblem.NameTooLong, PlaceProblem.AddressTooLong, PlaceProblem.HoursTooLong -> pluralStringResource(R.plurals.place_error_too_long, max, max)
     PlaceProblem.CategoryMissing -> stringResource(R.string.place_error_category)
+    PlaceProblem.TooManyCategories -> stringResource(R.string.place_category_hint, PlaceRules.CategoriesMax)
     PlaceProblem.BadLocation -> stringResource(R.string.place_msg_failed)
 }
 

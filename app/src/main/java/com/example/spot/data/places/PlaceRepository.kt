@@ -93,7 +93,7 @@ class InMemoryPlaceRepository(
 internal fun PlaceDraft.toSpot(id: String, createdBy: String, rating: Double?, count: Int?): FoodSpot {
     val d = PlaceRules.clean(this)
     return FoodSpot(
-        id = id, name = d.name, category = d.category.orEmpty(), rating = rating,
+        id = id, name = d.name, categories = d.categories, rating = rating,
         latitude = d.latitude, longitude = d.longitude, address = d.address, hours = d.hours,
         reviewCount = count, createdBy = createdBy,
     )
