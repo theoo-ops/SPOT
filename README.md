@@ -1,4 +1,10 @@
-# SPOT
+```
+ ____  ____   ___ _____
+/ ___||  _ \ / _ \_   _|
+\___ \| |_) | | | || |
+ ___) |  __/| |_| || |
+|____/|_|    \___/ |_|
+```
 
 **Searching Places, Options, and Tastes.** An Android app for finding food spots around
 Golden Country Homes and Batangas State University Alangilan Campus, Batangas City.
