@@ -1,16 +1,12 @@
 <div align="center">
-<pre>
-███████╗██████╗  ██████╗ ████████╗
-██╔════╝██╔══██╗██╔═══██╗╚══██╔══╝
-███████╗██████╔╝██║   ██║   ██║   
-╚════██║██╔═══╝ ██║   ██║   ██║   
-███████║██║     ╚██████╔╝   ██║   
-╚══════╝╚═╝      ╚═════╝    ╚═╝   
-</pre>
 
-<b>Searching Places, Options, and Tastes</b>
+  <img src="img/Spot.png" alt="SPOT Logo" width="2000">
+
+  <br>
+
+  <b>Searching Places, Options, and Tastes</b>
+
 </div>
-
 An Android app for finding food spots around
 Golden Country Homes and Batangas State University Alangilan Campus, Batangas City.
 
